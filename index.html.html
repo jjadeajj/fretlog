@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>FRETLOG — Music Studio Tracker</title>
+  <!-- Google Fonts: Space Grotesk + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Space Grotesk"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            ink: '#000000',
+            paper: '#FFFFFF',
+            wash: '#F2F2F2',
+            rule: '#E0E0E0',
+            muted: '#555555',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Strict Monochrome Neo-Brutalist Design System */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      background-color: #FFFFFF;
+      color: #000000;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Brutalist Borders & Hard Offset Shadows */
+    .b-box {
+      border: 2px solid #000000;
+      background-color: #FFFFFF;
+      border-radius: 2px;
+    }
+    .b-shadow {
+      box-shadow: 3px 3px 0px #000000;
+    }
+    .b-shadow-sm {
+      box-shadow: 2px 2px 0px #000000;
+    }
+    .b-btn {
+      border: 2px solid #000000;
+      background-color: #FFFFFF;
+      color: #000000;
+      border-radius: 2px;
+      box-shadow: 3px 3px 0px #000000;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      min-height: 48px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.08s ease, color 0.08s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      user-select: none;
+    }
+    .b-btn:hover {
+      background-color: #F2F2F2;
+    }
+    .b-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #000000;
+    }
+    .b-btn-inv {
+      background-color: #000000;
+      color: #FFFFFF;
+    }
+    .b-btn-inv:hover {
+      background-color: #222222;
+    }
+    .b-btn-sm {
+      min-height: 38px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.75rem;
+      box-shadow: 2px 2px 0px #000000;
+    }
+
+    /* Monochrome Status Patterns (Zero Color) */
+    .pat-stripe {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #FFFFFF,
+        #FFFFFF 4px,
+        #E0E0E0 4px,
+        #E0E0E0 8px
+      );
+    }
+    .pat-stripe-dark {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #000000,
+        #000000 3px,
+        #555555 3px,
+        #555555 6px
+      );
+    }
+    .pat-half {
+      background: linear-gradient(135deg, #000000 50%, #FFFFFF 50%);
+    }
+
+    /* Form Controls >= 16px on mobile to avoid iOS zoom */
+    .b-input, .b-select, .b-textarea {
+      border: 2px solid #000000;
+      background-color: #FFFFFF;
+      color: #000000;
+      border-radius: 2px;
+      padding: 0.6rem 0.75rem;
+      font-size: 16px;
+      width: 100%;
+      outline: none;
+    }
+    .b-input:focus, .b-select:focus, .b-textarea:focus {
+      box-shadow: 2px 2px 0px #000000;
+      background-color: #F9F9F9;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F2F2F2;
+      border-left: 1px solid #000000;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #000000;
+    }
+
+    /* Safe bottom padding on mobile for fixed bottom nav */
+    .mobile-safe-pb {
+      padding-bottom: 92px;
+    }
+    @media (min-width: 768px) {
+      .mobile-safe-pb {
+        padding-bottom: 32px;
+      }
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background-color: rgba(0, 0, 0, 0.55);
+    }
+
+    /* Subtle pulse for AI loading */
+    @keyframes blkPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    .blk-pulse {
+      animation: blkPulse 1s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+  <!-- DESKTOP LEFT SIDEBAR NAV (>=768px) -->
+  <aside class="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-0 md:left-0 bg-paper border-r-2 border-ink z-30">
+    <div class="p-5 border-b-2 border-ink flex items-center justify-between">
+      <div>
+        <div class="text-2xl font-bold tracking-tight leading-none">FRETLOG</div>
+        <div class="font-mono text-[11px] text-muted mt-1 uppercase">Studio Tracker</div>
+      </div>
+      <div class="w-8 h-8 border-2 border-ink flex items-center justify-center bg-ink text-paper font-mono font-bold text-xs">
+        FL
+      </div>
+    </div>
+
+    <nav class="flex-1 p-4 space-y-2.5" id="desktopNav">
+      <!-- Populated by JS -->
+    </nav>
+
+    <div class="p-4 border-t-2 border-ink space-y-2.5 bg-wash">
+      <div class="flex items-center justify-between font-mono text-xs">
+        <span class="text-muted uppercase">Pending RPL</span>
+        <span id="sidebarPendingCount" class="px-2 py-0.5 bg-ink text-paper font-bold">0</span>
+      </div>
+      <button onclick="openDataModal()" class="b-btn b-btn-sm w-full">
+        <span id="icon-data-dt"></span>
+        DATA &amp; SETTINGS
+      </button>
+    </div>
+  </aside>
+
+  <!-- MOBILE TOP HEADER (<768px) -->
+  <header class="md:hidden sticky top-0 z-30 bg-paper border-b-2 border-ink px-3 py-2.5 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-7 h-7 border-2 border-ink bg-ink text-paper flex items-center justify-center font-mono font-bold text-xs">FL</div>
+      <span class="text-xl font-bold tracking-tight leading-none">FRETLOG</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="switchTab('CALENDAR')" class="b-btn b-btn-sm !min-h-[34px] !px-2 !py-1 !text-[11px] font-mono" title="Pending Replacements">
+        RPL <span id="mobilePendingBadge" class="ml-0.5 px-1.5 bg-ink text-paper">0</span>
+      </button>
+      <button onclick="openDataModal()" class="b-btn b-btn-sm !min-h-[34px] !px-2.5 !py-1 !text-[11px]">
+        DATA
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT WRAPPER -->
+  <main class="flex-1 md:ml-64 min-h-screen flex flex-col mobile-safe-pb">
+    <!-- Dismissible Starter Data Banner -->
+    <div id="demoBanner" class="hidden bg-wash border-b-2 border-ink px-4 py-2 flex items-center justify-between gap-2 text-xs font-mono">
+      <span><strong>STARTER DATA LOADED.</strong> Edit, reset, or clear anytime in <strong>DATA</strong>.</span>
+      <button onclick="dismissDemoBanner()" class="border border-ink px-2 py-0.5 bg-paper font-bold hover:bg-ink hover:text-paper">DISMISS</button>
+    </div>
+
+    <!-- Active View Container -->
+    <div id="appView" class="flex-1 p-3 sm:p-5 md:p-6 max-w-6xl w-full mx-auto">
+      <!-- Rendered dynamically -->
+    </div>
+  </main>
+
+  <!-- MOBILE FIXED BOTTOM 5-TAB BAR (<768px) -->
+  <nav id="mobileNav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-paper border-t-2 border-ink grid grid-cols-5 h-[68px]">
+    <!-- Populated by JS -->
+  </nav>
+
+  <!-- MODAL ROOT -->
+  <div id="modalRoot" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop">
+    <div id="modalCard" class="b-box b-shadow w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden bg-paper">
+      <div class="px-4 py-3 border-b-2 border-ink flex items-center justify-between bg-wash shrink-0">
+        <h2 id="modalTitle" class="font-bold uppercase tracking-wide text-base">Modal</h2>
+        <button onclick="closeModal()" class="w-9 h-9 border-2 border-ink bg-paper font-mono font-bold hover:bg-ink hover:text-paper flex items-center justify-center">✕</button>
+      </div>
+      <div id="modalBody" class="p-4 overflow-y-auto flex-1 space-y-4">
+        <!-- Dynamic modal body -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:w-auto z-50 bg-ink text-paper border-2 border-ink b-shadow px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-center">
+    SAVED
+  </div>
+
+  <script>
+    /*************************************************************************
+     * FRETLOG — Single-File Architecture
+     * Storage Key: fretlog_v1
+     * Model: gemini-3-flash-preview
+     *************************************************************************/
+
+    const STORAGE_KEY = 'fretlog_v1';
+    const GEMINI_API_KEY = ''; // Canvas injects automatically when empty string
+    const GEMINI_MODEL = 'gemini-3-flash-preview';
+
+    // Inline Crisp SVG Icons
+    const ICONS = {
+      today: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><rect x="3" y="4" width="18" height="18"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><rect x="8" y="14" width="4" height="4" fill="currentColor"/></svg>`,
+      calendar: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><rect x="3" y="4" width="18" height="18"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="15" x2="16" y2="15"/></svg>`,
+      students: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><circle cx="9" cy="8" r="4"/><path d="M2 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M22 20v-2a4 4 0 0 0-3-3.87"/></svg>`,
+      syllabus: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="16" y2="7"/><line x1="9" y1="11" x2="16" y2="11"/></svg>`,
+      ai: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/></svg>`,
+      data: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>`,
+      plus: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+      copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+      clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+      alert: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+      msg: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+      chevL: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>`,
+      chevR: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>`,
+      send: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`,
+    };
+
+    /*************************************************************************
+     * DATE HELPERS (Local Timezone Safe)
+     *************************************************************************/
+    function toISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    function parseISO(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function addDays(str, n) {
+      const d = parseISO(str);
+      d.setDate(d.getDate() + n);
+      return toISO(d);
+    }
+    function diffDays(fromISO, toISOstr) {
+      const a = parseISO(fromISO);
+      const b = parseISO(toISOstr);
+      return Math.round((b - a) / (1000 * 60 * 60 * 24));
+    }
+    function formatDateShort(iso) {
+      const d = parseISO(iso);
+      return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+    function formatDateLong(iso) {
+      const d = parseISO(iso);
+      return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+    }
+    function todayISO() {
+      return toISO(new Date());
+    }
+    function getNextSaturdayISO(from = todayISO()) {
+      const d = parseISO(from);
+      const day = d.getDay(); // 0=Sun..6=Sat
+      const diff = day === 6 ? 0 : (6 - day);
+      d.setDate(d.getDate() + diff);
+      return toISO(d);
+    }
+    function getPastSaturdayISO(weeksAgo) {
+      const sat = getNextSaturdayISO();
+      return addDays(sat, -7 * weeksAgo);
+    }
+    function getNextWeekdayISO(targetDayOfWeek) { // 3 = Wed
+      const d = new Date();
+      let diff = (targetDayOfWeek - d.getDay() + 7) % 7;
+      if (diff === 0) diff = 7;
+      d.setDate(d.getDate() + diff);
+      return toISO(d);
+    }
+    function timeToMin(t) {
+      if (!t) return 0;
+      const [hh, mm] = t.split(':').map(Number);
+      return hh * 60 + mm;
+    }
+    function minToTime(m) {
+      const hh = Math.floor(m / 60);
+      const mm = m % 60;
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+    function formatTime12(t) {
+      if (!t) return '';
+      let [hh, mm] = t.split(':').map(Number);
+      const ampm = hh >= 12 ? 'PM' : 'AM';
+      hh = hh % 12 || 12;
+      return `${hh}:${String(mm).padStart(2, '0')} ${ampm}`;
+    }
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function uid(prefix = 'id') {
+      return `${prefix}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-4)}`;
+    }
+
+    /*************************************************************************
+     * MASTER SYLLABUS CURRICULUM
+     *************************************************************************/
+    const LEVEL_GROUPS = [
+      { id: 'DEBUT', label: 'DEBUT / BEG' },
+      { id: 'G1-2', label: 'GRADE 1–2' },
+      { id: 'G3-4', label: 'GRADE 3–4' },
+      { id: 'G5+', label: 'GRADE 5+' },
+    ];
+    function gradeToLevelGroup(grade) {
+      const g = (grade || '').toLowerCase();
+      if (g.includes('debut') || g.includes('beginner')) return 'DEBUT';
+      if (g.includes('1') || g.includes('2')) return 'G1-2';
+      if (g.includes('3') || g.includes('4')) return 'G3-4';
+      return 'G5+';
+    }
+
+    function buildStarterSyllabus() {
+      return [
+        // ACOUSTIC GUITAR
+        { id: 'ag_d1', instrument: 'ACOUSTIC', level: 'DEBUT', category: 'Posture & Open Chords', title: 'Guitar Hold, Tuning & First Chords', objective: 'Sit comfortably, tune EADGBE, fret clean Em, Am, C, G.', exercise: '1-min chord switch game (5 min)', checkpoint: 'Zero muted strings on 4 slow strums.' },
+        { id: 'ag_d2', instrument: 'ACOUSTIC', level: 'DEBUT', category: 'Strumming & Rhythm', title: 'Steady Quarter & Eighth Down-Up', objective: 'Relaxed wrist strum keeping steady pulse with metronome.', exercise: '60 BPM down-up mute strum (3 min)', checkpoint: '4 bars unbroken at 70 BPM.' },
+        { id: 'ag_d3', instrument: 'ACOUSTIC', level: 'G1-2', category: 'Posture & Open Chords', title: 'Open Chord Families (C-G-Am-F / D-A-Em)', objective: 'Transition smoothly across common pop progressions.', exercise: 'Anchor-finger switches at 72 BPM', checkpoint: 'Clean changes on beat 1.' },
+        { id: 'ag_d4', instrument: 'ACOUSTIC', level: 'G1-2', category: 'Strumming & Rhythm', title: 'Pop Ballad & Campfire Strum Patterns', objective: 'Master D-D-U-U-D-U with light dynamic accents.', exercise: 'Clap pattern then play over G-D-Em-C', checkpoint: 'Even accent on beats 2 & 4.' },
+        { id: 'ag_d5', instrument: 'ACOUSTIC', level: 'G1-2', category: 'Fingerstyle & Picking', title: 'Basic P-I-M-A Arpeggio Intro', objective: 'Assign thumb to bass E-A-D, fingers to G-B-E.', exercise: 'Slow arpeggio at 60 BPM (Can’t Help Falling In Love)', checkpoint: 'Consistent volume across strings.' },
+        { id: 'ag_d6', instrument: 'ACOUSTIC', level: 'G1-2', category: 'Theory / Ear & Repertoire', title: 'Capo Transposition & Key Centers', objective: 'Use capo to match vocal range while reading chord charts.', exercise: 'Play same song in Capo 0, 2, 4', checkpoint: 'Can name sounding key with capo.' },
+        { id: 'ag_d7', instrument: 'ACOUSTIC', level: 'G3-4', category: 'Barre Chords & Fretboard', title: 'E-Shape & A-Shape Barre Chords', objective: 'Build clean F, Bm, Bb barres without thumb tension.', exercise: 'Walk F shape up frets 1–5 (4 min)', checkpoint: 'Clear ring on B & high E strings.' },
+        { id: 'ag_d8', instrument: 'ACOUSTIC', level: 'G3-4', category: 'Strumming & Rhythm', title: 'Dynamic Strumming & Palm Rests', objective: 'Control verse-to-chorus intensity and crisp rests.', exercise: 'Play chorus loud / verse soft on "Broken"', checkpoint: 'Clear dynamic contrast recorded.' },
+        { id: 'ag_d9', instrument: 'ACOUSTIC', level: 'G3-4', category: 'Fingerstyle & Picking', title: 'Travis Picking Foundation', objective: 'Alternating bass thumb pattern with syncopated treble.', exercise: 'C to G alternating bass at 68 BPM', checkpoint: 'Independent steady thumb.' },
+        { id: 'ag_d10', instrument: 'ACOUSTIC', level: 'G5+', category: 'Barre Chords & Fretboard', title: 'CAGED Shapes & Chord Inversions', objective: 'Play triad voicings across entire neck.', exercise: '3 shapes for G major chord in 1 min', checkpoint: 'Smooth voice-leading.' },
+        { id: 'ag_d11', instrument: 'ACOUSTIC', level: 'G5+', category: 'Theory / Ear & Repertoire', title: 'Percussive Fingerstyle & Arranging', objective: 'Blend melody, bass, and body tap seamlessly.', exercise: '8-bar solo acoustic arrangement', checkpoint: 'Balanced mix & steady groove.' },
+
+        // ELECTRIC GUITAR
+        { id: 'eg_d1', instrument: 'ELECTRIC', level: 'DEBUT', category: 'Tone / Amp & Picking Control', title: 'Amp Setup, Pick Grip & Noise Control', objective: 'Dial clean vs crunch tone, mute unused strings.', exercise: 'Alternate picking open strings at 70 BPM', checkpoint: 'No unwanted ringing strings.' },
+        { id: 'eg_d2', instrument: 'ELECTRIC', level: 'G1-2', category: 'Power Chords & Palm Muting', title: 'Two-Finger Power Chords & Slides', objective: 'Move root-5th shapes cleanly on E and A strings.', exercise: 'Seven Nation Army riff at 90–120 BPM', checkpoint: 'Tight stops between hits.' },
+        { id: 'eg_d3', instrument: 'ELECTRIC', level: 'G1-2', category: 'Power Chords & Palm Muting', title: 'Palm-Muted Eighth Notes', objective: 'Rest picking hand edge near bridge for chunky tone.', exercise: 'Alternate open & muted 8ths at 96 BPM', checkpoint: 'Clear contrast muted vs open.' },
+        { id: 'eg_d4', instrument: 'ELECTRIC', level: 'G1-2', category: 'Scales / Pentatonics & Lead', title: 'Minor Pentatonic Box 1', objective: 'Memorize Box 1 in A minor with alternate picking.', exercise: 'Ascend/descend with drum loop 80 BPM', checkpoint: 'Zero wrong frets in 2 passes.' },
+        { id: 'eg_d5', instrument: 'ELECTRIC', level: 'G3-4', category: 'Techniques (Bends / Vibrato)', title: 'Whole-Step Bends & Hammer/Pull', objective: 'Bend accurately to pitch with supporting fingers.', exercise: 'Fret target note, match bend by ear', checkpoint: 'Bends land dead-on pitch.' },
+        { id: 'eg_d6', instrument: 'ELECTRIC', level: 'G3-4', category: 'Scales / Pentatonics & Lead', title: 'Chord Tone Soloing & Phrasing', objective: 'Target chord tones on strong beats over backing track.', exercise: 'Hotel California solo phrasing breakdown', checkpoint: 'Phrases breathe & resolve.' },
+        { id: 'eg_d7', instrument: 'ELECTRIC', level: 'G3-4', category: 'Theory / Improv & Repertoire', title: 'Rockschool Exam Piece Polish', objective: 'Lock timing, tone switch, and dynamics for exam.', exercise: 'Full run-through with backing track', checkpoint: 'Consistent pass mark execution.' },
+        { id: 'eg_d8', instrument: 'ELECTRIC', level: 'G5+', category: 'Scales / Pentatonics & Lead', title: '5 Pentatonic Positions & Modes', objective: 'Connect shapes horizontally with smooth slides.', exercise: 'Improv solo moving across 3 boxes', checkpoint: 'Musical melodic contour.' },
+
+        // UKULELE
+        { id: 'uk_d1', instrument: 'UKULELE', level: 'DEBUT', category: 'Holding / Tuning & Core Chords', title: 'G-C-E-A Tuning & C / Am / F / G', objective: 'Hold body comfortably, tune accurately, press core chords.', exercise: 'Switch Am–G–C slowly (Riptide intro)', checkpoint: 'Clear chime on all 4 strings.' },
+        { id: 'uk_d2', instrument: 'UKULELE', level: 'DEBUT', category: 'Strumming & Chucking', title: 'Steady Index Down-Up Strum', objective: 'Use soft tip of index finger over neck-body joint.', exercise: '4-bar C-Am-F-G at 65 BPM', checkpoint: 'Relaxed bounce, no snagging.' },
+        { id: 'uk_d3', instrument: 'UKULELE', level: 'G1-2', category: 'Strumming & Chucking', title: 'Island Strum (D-DU-UDU)', objective: 'Lock classic syncopated groove without rushing.', exercise: 'Play slowly over Somewhere Over the Rainbow', checkpoint: 'Consistent groove with backing.' },
+        { id: 'uk_d4', instrument: 'UKULELE', level: 'G1-2', category: 'Transitions & Barre Chords', title: 'G–C–Em–D Smooth Transitions', objective: 'Minimize finger lift height and anticipate next shape.', exercise: '2-beat pivot drill at 80 BPM', checkpoint: 'Clean changes in real tempo.' },
+        { id: 'uk_d5', instrument: 'UKULELE', level: 'G1-2', category: 'Fingerpicking & Melody', title: 'Basic Thumb-Index Arpeggio', objective: 'Outline chords cleanly using T-I-M pattern.', exercise: 'Play G-C-Em-D arpeggio at 68 BPM', checkpoint: 'Even tone across strings.' },
+        { id: 'uk_d6', instrument: 'UKULELE', level: 'G3-4', category: 'Strumming & Chucking', title: 'Percussive Chucking', objective: 'Mute strings cleanly on beats 2 and 4 while strumming.', exercise: 'Island strum + chuck on 2 & 4', checkpoint: 'Crisp snare-like chuck.' },
+        { id: 'uk_d7', instrument: 'UKULELE', level: 'G3-4', category: 'Transitions & Barre Chords', title: 'Movable Bb & D Barre Shapes', objective: 'Play full barres across frets 1–5.', exercise: 'Bb-F-Gm-Eb progression drill', checkpoint: 'Zero buzz on A string.' },
+        { id: 'uk_d8', instrument: 'UKULELE', level: 'G5+', category: 'Theory / Keys & Repertoire', title: 'Chord-Melody Solo Arranging', objective: 'Combine high-G melody notes with inner chord fills.', exercise: 'Arrange 8 bars of a pop ballad', checkpoint: 'Clear melody projection.' },
+      ];
+    }
+
+    /*************************************************************************
+     * SEEDED STARTER DATA
+     *************************************************************************/
+    function buildDemoState() {
+      const sat0 = getPastSaturdayISO(0); // Current/upcoming Saturday
+      const sat1 = getPastSaturdayISO(1);
+      const sat2 = getPastSaturdayISO(2);
+      const sat3 = getPastSaturdayISO(3);
+      const sat4 = getPastSaturdayISO(4);
+      const nextWed = getNextWeekdayISO(3);
+      const today = todayISO();
+
+      return {
+        settings: {
+          teacherName: 'Studio Teacher',
+          satStart: '09:30',
+          satEnd: '17:30',
+          defaultDuration: 30,
+          demoDismissed: false,
+        },
+        students: [
+          {
+            id: 'stu_jiaxuan',
+            name: 'Jia Xuan',
+            instrument: 'ACOUSTIC',
+            grade: 'Grade 2',
+            track: 'All-Rounded',
+            satTime: '10:00',
+            duration: 30,
+            currentSong: "Can't Help Falling In Love",
+            currentBpm: 58,
+            targetBpm: 68,
+            whatsNext: 'Arpeggio intro transitions (C–Em–Am)',
+            notes: 'Attentive learner, enjoys gentle ballads. Small hands so capo on 2 helps comfort.',
+            repertoire: [
+              { id: 'rep_jx1', title: "Can't Help Falling In Love", status: 'LEARNING', currentBpm: 58, targetBpm: 68, key: 'Capo 2 (C)', note: 'Focus on smooth P-I-M-A transition.' },
+              { id: 'rep_jx2', title: 'Riptide (Acoustic)', status: 'POLISHED', currentBpm: 100, targetBpm: 100, key: 'Capo 1', note: 'Solid strum timing.' },
+            ],
+            syllabusStatus: { ag_d1: 'MASTERED', ag_d2: 'MASTERED', ag_d3: 'MASTERED', ag_d4: 'MASTERED', ag_d5: 'IN_PROGRESS' },
+          },
+          {
+            id: 'stu_thoriq',
+            name: 'Thoriq',
+            instrument: 'ELECTRIC',
+            grade: 'Grade 3',
+            track: 'Rockschool Exam',
+            satTime: '11:00',
+            duration: 30,
+            currentSong: 'Hotel California',
+            currentBpm: 66,
+            targetBpm: 74,
+            whatsNext: 'Chord tones & solo phrasing bends',
+            notes: 'Strong ear and motivated for Rockschool Grade 3 exam. Sometimes rushes fast bends.',
+            repertoire: [
+              { id: 'rep_th1', title: 'Hotel California', status: 'LEARNING', currentBpm: 66, targetBpm: 74, key: 'Bm', note: 'Match bend pitch cleanly on G string.' },
+              { id: 'rep_th2', title: 'Back In Black (Riff)', status: 'POLISHED', currentBpm: 92, targetBpm: 92, key: 'E', note: 'Tight palm mutes.' },
+            ],
+            syllabusStatus: { eg_d1: 'MASTERED', eg_d2: 'MASTERED', eg_d3: 'MASTERED', eg_d4: 'MASTERED', eg_d5: 'IN_PROGRESS', eg_d6: 'IN_PROGRESS' },
+          },
+          {
+            id: 'stu_maya',
+            name: 'Maya',
+            instrument: 'UKULELE',
+            grade: 'Debut / Beginner',
+            track: 'All-Rounded',
+            satTime: '13:00',
+            duration: 30,
+            currentSong: 'Riptide',
+            currentBpm: 68,
+            targetBpm: 92,
+            whatsNext: 'Simplified Am–G–C chord switches',
+            notes: 'Friendly and enthusiastic in class, but busy with school exams lately. Needs tiny 5-min daily wins.',
+            repertoire: [
+              { id: 'rep_my1', title: 'Riptide', status: 'LEARNING', currentBpm: 68, targetBpm: 92, key: 'Capo 1 / Am-G-C', note: 'Still pausing before G chord.' },
+            ],
+            syllabusStatus: { uk_d1: 'IN_PROGRESS', uk_d2: 'NOT_STARTED' },
+          },
+          {
+            id: 'stu_daniel',
+            name: 'Daniel',
+            instrument: 'ACOUSTIC',
+            grade: 'Grade 4',
+            track: 'All-Rounded',
+            satTime: '14:00',
+            duration: 45,
+            currentSong: 'Broken',
+            currentBpm: 70,
+            targetBpm: 84,
+            whatsNext: 'Strum dynamics & clean F/Bm barre chords',
+            notes: 'Great rhythm feel; gets frustrated when barre chords buzz. Break drills into short bursts.',
+            repertoire: [
+              { id: 'rep_dn1', title: 'Broken', status: 'LEARNING', currentBpm: 70, targetBpm: 84, key: 'Standard', note: 'Dynamic contrast verse vs chorus.' },
+              { id: 'rep_dn2', title: 'Let Her Go (Intro)', status: 'QUEUED', currentBpm: 0, targetBpm: 75, key: 'Capo 7', note: 'Next fingerstyle piece.' },
+            ],
+            syllabusStatus: { ag_d1: 'MASTERED', ag_d2: 'MASTERED', ag_d3: 'MASTERED', ag_d4: 'MASTERED', ag_d5: 'MASTERED', ag_d7: 'IN_PROGRESS', ag_d8: 'IN_PROGRESS' },
+          },
+          {
+            id: 'stu_chloe',
+            name: 'Chloe',
+            instrument: 'UKULELE',
+            grade: 'Grade 1',
+            track: 'All-Rounded',
+            satTime: '15:00',
+            duration: 30,
+            currentSong: 'Somewhere Over the Rainbow',
+            currentBpm: 80,
+            targetBpm: 85,
+            whatsNext: 'Island strum polish (G–C–Em–D)',
+            notes: 'Super consistent practicer! Ready to sing lightly while strumming.',
+            repertoire: [
+              { id: 'rep_ch1', title: 'Somewhere Over the Rainbow', status: 'LEARNING', currentBpm: 80, targetBpm: 85, key: 'C', note: 'Island strum steady.' },
+            ],
+            syllabusStatus: { uk_d1: 'MASTERED', uk_d2: 'MASTERED', uk_d3: 'IN_PROGRESS', uk_d4: 'MASTERED' },
+          },
+          {
+            id: 'stu_ethan',
+            name: 'Ethan',
+            instrument: 'ELECTRIC',
+            grade: 'Grade 1',
+            track: 'Rockschool Exam',
+            satTime: '16:00',
+            duration: 30,
+            currentSong: 'Seven Nation Army',
+            currentBpm: 108,
+            targetBpm: 120,
+            whatsNext: 'Power chords & muted eighth notes',
+            notes: 'Loves rock riffs. Keep him engaged with short backing track challenges.',
+            repertoire: [
+              { id: 'rep_et1', title: 'Seven Nation Army', status: 'LEARNING', currentBpm: 108, targetBpm: 120, key: 'Em', note: 'Keep eighth notes tight.' },
+            ],
+            syllabusStatus: { eg_d1: 'MASTERED', eg_d2: 'IN_PROGRESS', eg_d3: 'IN_PROGRESS' },
+          },
+        ],
+        logs: [
+          // Jia Xuan: YES, YES, PARTIAL, YES
+          { id: 'log_jx1', studentId: 'stu_jiaxuan', date: sat4, time: '10:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 4, song: "Can't Help Falling In Love", bpm: 50, topicId: 'ag_d4', notes: 'Clean strum transitions.', homework: 'Start P-I-M-A intro slowly.' },
+          { id: 'log_jx2', studentId: 'stu_jiaxuan', date: sat3, time: '10:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 5, song: "Can't Help Falling In Love", bpm: 52, topicId: 'ag_d5', notes: 'Picked up thumb assignment quickly.', homework: 'First 4 bars at 52 BPM.' },
+          { id: 'log_jx3', studentId: 'stu_jiaxuan', date: sat2, time: '10:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'PARTIAL', focus: 4, song: "Can't Help Falling In Love", bpm: 55, topicId: 'ag_d5', notes: 'School camp week, still practiced twice.', homework: 'Smooth C to Em transition.' },
+          { id: 'log_jx4', studentId: 'stu_jiaxuan', date: sat1, time: '10:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 5, song: "Can't Help Falling In Love", bpm: 58, topicId: 'ag_d5', notes: 'Big improvement on tone!', homework: 'Push toward 64 BPM cleanly.' },
+
+          // Thoriq: YES, YES, YES, PARTIAL
+          { id: 'log_th1', studentId: 'stu_thoriq', date: sat4, time: '11:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 5, song: 'Hotel California', bpm: 60, topicId: 'eg_d5', notes: 'Solid control on half-step bends.', homework: 'Whole-step bends match pitch.' },
+          { id: 'log_th2', studentId: 'stu_thoriq', date: sat3, time: '11:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 4, song: 'Hotel California', bpm: 62, topicId: 'eg_d5', notes: 'Vibrato sounding wider.', homework: 'Record first 8 bars of solo.' },
+          { id: 'log_th3', studentId: 'stu_thoriq', date: sat2, time: '11:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 5, song: 'Hotel California', bpm: 64, topicId: 'eg_d6', notes: 'Target chord tones nicely.', homework: 'Work on phrasing rests.' },
+          { id: 'log_th4', studentId: 'stu_thoriq', date: sat1, time: '11:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'PARTIAL', focus: 4, song: 'Hotel California', bpm: 66, topicId: 'eg_d6', notes: 'Only practiced 2 days but clean execution.', homework: 'Lock tempo at 70 BPM.' },
+
+          // Maya: YES, NO, NO, NO (3 consecutive NOs!)
+          { id: 'log_my1', studentId: 'stu_maya', date: sat4, time: '13:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 4, song: 'Riptide', bpm: 65, topicId: 'uk_d1', notes: 'Great energy on Am and C.', homework: 'Practice G chord shape 2 mins/day.' },
+          { id: 'log_my2', studentId: 'stu_maya', date: sat3, time: '13:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'NO', focus: 3, song: 'Riptide', bpm: 65, topicId: 'uk_d1', notes: 'Didn’t touch uke this week; forgot sheet.', homework: 'Just Am to C 10 times before dinner.' },
+          { id: 'log_my3', studentId: 'stu_maya', date: sat2, time: '13:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'NO', focus: 2, song: 'Riptide', bpm: 66, topicId: 'uk_d1', notes: 'Said G chord feels awkward.', homework: 'Finger-tip placement check + 3-min timer.' },
+          { id: 'log_my4', studentId: 'stu_maya', date: sat1, time: '13:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'NO', focus: 2, song: 'Riptide', bpm: 68, topicId: 'uk_d1', notes: 'Still no home practice; 3rd week in a row.', homework: 'Check in gently next week about barriers.' },
+
+          // Daniel: YES, NO, NO, YES
+          { id: 'log_dn1', studentId: 'stu_daniel', date: sat4, time: '14:00', duration: 45, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 4, song: 'Broken', bpm: 68, topicId: 'ag_d7', notes: 'F barre chord getting cleaner.', homework: 'Keep thumb low behind neck.' },
+          { id: 'log_dn2', studentId: 'stu_daniel', date: sat3, time: '14:00', duration: 45, type: 'REGULAR', attendance: 'PRESENT', practice: 'NO', focus: 3, song: 'Broken', bpm: 68, topicId: 'ag_d7', notes: 'Busy work week.', homework: 'Just 5 min strum dynamics.' },
+          { id: 'log_dn3', studentId: 'stu_daniel', date: sat2, time: '14:00', duration: 45, type: 'REGULAR', attendance: 'PRESENT', practice: 'NO', focus: 3, song: 'Broken', bpm: 68, topicId: 'ag_d8', notes: 'Missed practice again, frustrated by Bm.', homework: 'Use easier Bm7 temporarily.' },
+          { id: 'log_dn4', studentId: 'stu_daniel', date: sat1, time: '14:00', duration: 45, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 5, song: 'Broken', bpm: 70, topicId: 'ag_d8', notes: 'Bounced back strongly!', homework: 'Verse soft / chorus loud.' },
+
+          // Chloe: YES, YES, YES, YES
+          { id: 'log_ch1', studentId: 'stu_chloe', date: sat4, time: '15:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 5, song: 'Somewhere Over the Rainbow', bpm: 72, topicId: 'uk_d3', notes: 'Island strum super natural.', homework: 'Slow play-along.' },
+          { id: 'log_ch2', studentId: 'stu_chloe', date: sat3, time: '15:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 5, song: 'Somewhere Over the Rainbow', bpm: 75, topicId: 'uk_d3', notes: 'Clean transitions G–C–Em–D.', homework: 'Add humming/singing melody.' },
+          { id: 'log_ch3', studentId: 'stu_chloe', date: sat2, time: '15:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 5, song: 'Somewhere Over the Rainbow', bpm: 78, topicId: 'uk_d3', notes: 'Practiced every day!', homework: 'Try 82 BPM.' },
+          { id: 'log_ch4', studentId: 'stu_chloe', date: sat1, time: '15:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 5, song: 'Somewhere Over the Rainbow', bpm: 80, topicId: 'uk_d3', notes: 'Nearly ready to polish!', homework: 'Full run-through at 85 BPM.' },
+
+          // Ethan: YES, PARTIAL, YES, ABSENT
+          { id: 'log_et1', studentId: 'stu_ethan', date: sat4, time: '16:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 4, song: 'Seven Nation Army', bpm: 100, topicId: 'eg_d2', notes: 'Great energy on main riff.', homework: 'Tighten pauses.' },
+          { id: 'log_et2', studentId: 'stu_ethan', date: sat3, time: '16:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'PARTIAL', focus: 4, song: 'Seven Nation Army', bpm: 104, topicId: 'eg_d2', notes: 'Good focus on power chords.', homework: 'Play with metronome at 110 BPM.' },
+          { id: 'log_et3', studentId: 'stu_ethan', date: sat2, time: '16:00', duration: 30, type: 'REGULAR', attendance: 'PRESENT', practice: 'YES', focus: 5, song: 'Seven Nation Army', bpm: 108, topicId: 'eg_d3', notes: 'Clean palm muting intro.', homework: 'Prep full chorus.' },
+        ],
+        pendingReplacements: [
+          {
+            id: 'rpl_daniel',
+            studentId: 'stu_daniel',
+            missedDate: addDays(today, -9),
+            reason: 'Family event',
+            notes: 'Prefer weekday evening around 5:00 PM if possible.',
+            status: 'PENDING',
+          },
+          {
+            id: 'rpl_ethan',
+            studentId: 'stu_ethan',
+            missedDate: addDays(today, -4),
+            reason: 'Fever / Sick',
+            notes: 'Parent messaged mid-week; check availability.',
+            status: 'PENDING',
+          },
+        ],
+        scheduledReplacements: [
+          {
+            id: 'srpl_wed',
+            studentId: 'stu_daniel',
+            date: nextWed,
+            time: '17:00',
+            duration: 45,
+            pendingId: null,
+            notes: 'Weekday makeup session — barre chord clinic.',
+            status: 'SCHEDULED',
+          },
+        ],
+        syllabus: buildStarterSyllabus(),
+        aiChat: [
+          {
+            id: 'ai_welcome',
+            role: 'assistant',
+            text: `**FRETLOG AI COACH READY.**\n\nI have full live visibility of your **6 students**, Saturday schedule, pending replacements (**2 queued**), syllabus progress, and practice streaks.\n\nNotice right away: **Maya** has logged **3 consecutive NO practice weeks** on Ukulele (*Riptide*), and **Daniel** has an overdue replacement waiting **9 days**. Tap a quick chip below or ask me anything.`,
+            ts: new Date().toISOString(),
+          },
+        ],
+      };
+    }
+
+    /*************************************************************************
+     * GLOBAL STATE & PERSISTENCE
+     *************************************************************************/
+    let state = loadState();
+    let ui = {
+      activeTab: 'TODAY', // TODAY | CALENDAR | STUDENTS | SYLLABUS | AI
+      calMonth: new Date().getMonth(),
+      calYear: new Date().getFullYear(),
+      calView: 'MONTH', // MONTH | AGENDA
+      selectedCalDate: getNextSaturdayISO(),
+      studentFilter: 'ALL',
+      studentSearch: '',
+      studentSort: 'TIME', // TIME | NAME | GRADE | ATTENTION
+      syllabusInstrument: 'ACOUSTIC',
+      syllabusLevel: 'G1-2',
+      syllabusStudentId: 'MASTER',
+      aiStudentScope: 'ALL',
+      aiLoading: false,
+      timerInterval: null,
+      timerSeconds: 0,
+      timerRunning: false,
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.students && parsed.syllabus) return parsed;
+        }
+      } catch (e) {
+        console.warn('Could not load state', e);
+      }
+      const demo = buildDemoState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
+      return demo;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state', e);
+      }
+      updateBadges();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function copyToClipboard(text, msg = 'COPIED TO CLIPBOARD') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg);
+      } catch (err) {
+        showToast('COPY FAILED');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /*************************************************************************
+     * ANALYTICS & DOMAIN HELPERS
+     *************************************************************************/
+    function getStudentById(id) {
+      return state.students.find(s => s.id === id);
+    }
+    function getStudentLogs(studentId) {
+      return state.logs
+        .filter(l => l.studentId === studentId)
+        .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+    }
+    function getNoPracticeStreak(studentId) {
+      const logs = getStudentLogs(studentId).filter(l => l.attendance === 'PRESENT');
+      let count = 0;
+      for (const l of logs) {
+        if (l.practice === 'NO') count++;
+        else break;
+      }
+      return count;
+    }
+    function getRecentPracticeBlocks(studentId, n = 4) {
+      const logs = getStudentLogs(studentId).filter(l => l.attendance === 'PRESENT').slice(0, n).reverse();
+      return logs.map(l => l.practice);
+    }
+    function getPendingForStudent(studentId) {
+      return state.pendingReplacements.filter(r => r.studentId === studentId && r.status === 'PENDING');
+    }
+    function getRecommendedTopic(student) {
+      if (!student) return null;
+      const items = state.syllabus.filter(t => t.instrument === student.instrument);
+      const lvl = gradeToLevelGroup(student.grade);
+      const statusMap = student.syllabusStatus || {};
+      // Prefer IN_PROGRESS in student's level, then NOT_STARTED in student's level, then any
+      const inProg = items.find(t => t.level === lvl && statusMap[t.id] === 'IN_PROGRESS');
+      if (inProg) return inProg;
+      const notStarted = items.find(t => t.level === lvl && (!statusMap[t.id] || statusMap[t.id] === 'NOT_STARTED'));
+      if (notStarted) return notStarted;
+      return items.find(t => statusMap[t.id] !== 'MASTERED') || null;
+    }
+
+    function getScheduleForDate(dateISO) {
+      const d = parseISO(dateISO);
+      const isSat = d.getDay() === 6;
+      const slots = [];
+
+      // Regular Saturday recurring classes
+      if (isSat) {
+        for (const s of state.students) {
+          const log = state.logs.find(l => l.studentId === s.id && l.date === dateISO && l.type === 'REGULAR');
+          slots.push({
+            kind: 'REGULAR',
+            date: dateISO,
+            time: s.satTime || '10:00',
+            duration: s.duration || state.settings.defaultDuration,
+            studentId: s.id,
+            student: s,
+            log,
+            replId: null,
+          });
+        }
+      }
+
+      // Scheduled Replacements / Extra Classes on this date
+      const repls = state.scheduledReplacements.filter(r => r.date === dateISO && r.status !== 'CANCELLED');
+      for (const r of repls) {
+        const s = getStudentById(r.studentId);
+        if (!s) continue;
+        const log = state.logs.find(l => l.studentId === s.id && l.date === dateISO && l.type === 'REPLACEMENT');
+        slots.push({
+          kind: 'REPLACEMENT',
+          date: dateISO,
+          time: r.time,
+          duration: r.duration || s.duration || 30,
+          studentId: s.id,
+          student: s,
+          log,
+          replId: r.id,
+          notes: r.notes,
+        });
+      }
+
+      slots.sort((a, b) => a.time.localeCompare(b.time));
+      return slots;
+    }
+
+    function checkTimeConflict(dateISO, startTime, durationMin, ignoreReplId = null) {
+      const slots = getScheduleForDate(dateISO);
+      const newStart = timeToMin(startTime);
+      const newEnd = newStart + Number(durationMin);
+      for (const sl of slots) {
+        if (ignoreReplId && sl.replId === ignoreReplId) continue;
+        if (sl.log && sl.log.attendance === 'CANCELLED') continue;
+        const sStart = timeToMin(sl.time);
+        const sEnd = sStart + Number(sl.duration);
+        if (newStart < sEnd && newEnd > sStart) {
+          return sl;
+        }
+      }
+      return null;
+    }
+
+    function suggestOpenSlots(dateISO, durationMin) {
+      const candidates = ['09:00','09:30','10:00','10:30','11:00','11:30','12:00','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30','18:00','19:00','19:30'];
+      const open = [];
+      for (const c of candidates) {
+        if (!checkTimeConflict(dateISO, c, durationMin)) {
+          open.push(c);
+          if (open.length >= 4) break;
+        }
+      }
+      return open;
+    }
+
+    function updateBadges() {
+      const pendingCount = state.pendingReplacements.filter(r => r.status === 'PENDING').length;
+      const sb = document.getElementById('sidebarPendingCount');
+      const mb = document.getElementById('mobilePendingBadge');
+      if (sb) sb.textContent = pendingCount;
+      if (mb) mb.textContent = pendingCount;
+      const banner = document.getElementById('demoBanner');
+      if (banner) {
+        if (!state.settings.demoDismissed) banner.classList.remove('hidden');
+        else banner.classList.add('hidden');
+      }
+    }
+
+    function dismissDemoBanner() {
+      state.settings.demoDismissed = true;
+      saveState();
+    }
+
+    /*************************************************************************
+     * NAVIGATION
+     *************************************************************************/
+    const NAV_ITEMS = [
+      { id: 'TODAY', label: 'TODAY', icon: ICONS.today },
+      { id: 'CALENDAR', label: 'CALENDAR', icon: ICONS.calendar },
+      { id: 'STUDENTS', label: 'STUDENTS', icon: ICONS.students },
+      { id: 'SYLLABUS', label: 'SYLLABUS', icon: ICONS.syllabus },
+      { id: 'AI', label: 'AI COACH', icon: ICONS.ai },
+    ];
+
+    function renderNav() {
+      const dt = document.getElementById('desktopNav');
+      const mb = document.getElementById('mobileNav');
+      if (dt) {
+        dt.innerHTML = NAV_ITEMS.map(item => {
+          const active = ui.activeTab === item.id;
+          return `<button onclick="switchTab('${item.id}')" class="b-btn w-full !justify-start px-3.5 text-sm ${active ? 'b-btn-inv' : ''}">
+            ${item.icon}<span>${item.label}</span>
+          </button>`;
+        }).join('');
+      }
+      if (mb) {
+        mb.innerHTML = NAV_ITEMS.map(item => {
+          const active = ui.activeTab === item.id;
+          return `<button onclick="switchTab('${item.id}')" class="flex flex-col items-center justify-center gap-1 border-r border-ink last:border-r-0 font-bold text-[10px] tracking-wider uppercase transition-colors ${active ? 'bg-ink text-paper' : 'bg-paper text-ink'}">
+            ${item.icon}<span>${item.id === 'AI' ? 'AI' : item.label}</span>
+          </button>`;
+        }).join('');
+      }
+      const idt = document.getElementById('icon-data-dt');
+      if (idt) idt.innerHTML = ICONS.data;
+    }
+
+    function switchTab(tab) {
+      ui.activeTab = tab;
+      renderNav();
+      renderView();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function renderView() {
+      const root = document.getElementById('appView');
+      if (!root) return;
+      switch (ui.activeTab) {
+        case 'TODAY': root.innerHTML = renderTodayView(); break;
+        case 'CALENDAR': root.innerHTML = renderCalendarView(); break;
+        case 'STUDENTS': root.innerHTML = renderStudentsView(); break;
+        case 'SYLLABUS': root.innerHTML = renderSyllabusView(); break;
+        case 'AI': root.innerHTML = renderAIView(); scrollAIChatBottom(); break;
+      }
+    }
+
+    /*************************************************************************
+     * MODAL SYSTEM
+     *************************************************************************/
+    function openModal(title, html, wide = false) {
+      stopLessonTimer();
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      const card = document.getElementById('modalCard');
+      card.className = `b-box b-shadow w-full ${wide ? 'max-w-2xl' : 'max-w-xl'} max-h-[92vh] flex flex-col overflow-hidden bg-paper`;
+      document.getElementById('modalRoot').classList.remove('hidden');
+    }
+    function closeModal() {
+      stopLessonTimer();
+      document.getElementById('modalRoot').classList.add('hidden');
+    }
+    document.getElementById('modalRoot').addEventListener('click', (e) => {
+      if (e.target.id === 'modalRoot') closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    /*************************************************************************
+     * VIEW 1: TODAY (Action Hub & Saturday Prep)
+     *************************************************************************/
+    function renderTodayView() {
+      const satISO = getNextSaturdayISO();
+      const satSlots = getScheduleForDate(satISO);
+      const pending = state.pendingReplacements.filter(r => r.status === 'PENDING');
+      const noPracticeAlerts = state.students
+        .map(s => ({ student: s, streak: getNoPracticeStreak(s.id) }))
+        .filter(x => x.streak >= 2);
+      const overduePending = pending.filter(r => diffDays(r.missedDate, todayISO()) >= 7);
+      const completedThisWk = state.logs.filter(l => l.date >= addDays(todayISO(), -7) && l.attendance === 'PRESENT').length;
+
+      return `
+        <div class="space-y-5">
+          <!-- Page Title -->
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b-2 border-ink pb-3">
+            <div>
+              <div class="font-mono text-xs text-muted uppercase">Studio Action Hub</div>
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight uppercase">${formatDateShort(todayISO())}</h1>
+            </div>
+            <div class="font-mono text-xs bg-wash border-2 border-ink px-2.5 py-1 inline-flex items-center gap-2 self-start sm:self-auto">
+              <span>NEXT SAT:</span><strong>${formatDateShort(satISO)}</strong>
+            </div>
+          </div>
+
+          <!-- 4 Crisp Stat Blocks -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="b-box b-shadow-sm p-3.5">
+              <div class="font-mono text-[11px] text-muted uppercase">SAT CLASSES</div>
+              <div class="text-3xl font-mono font-bold mt-1">${satSlots.length}</div>
+            </div>
+            <div class="b-box b-shadow-sm p-3.5 ${pending.length ? 'bg-wash' : ''}">
+              <div class="font-mono text-[11px] text-muted uppercase">PENDING RPL</div>
+              <div class="text-3xl font-mono font-bold mt-1">${pending.length}</div>
+            </div>
+            <div class="b-box b-shadow-sm p-3.5 ${noPracticeAlerts.length ? 'bg-ink text-paper' : ''}">
+              <div class="font-mono text-[11px] ${noPracticeAlerts.length ? 'text-rule' : 'text-muted'} uppercase">PRACTICE ALERTS</div>
+              <div class="text-3xl font-mono font-bold mt-1">${noPracticeAlerts.length}</div>
+            </div>
+            <div class="b-box b-shadow-sm p-3.5">
+              <div class="font-mono text-[11px] text-muted uppercase">LOGGED (7D)</div>
+              <div class="text-3xl font-mono font-bold mt-1">${completedThisWk}</div>
+            </div>
+          </div>
+
+          <!-- Primary Blocky Action Row -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+            <button onclick="jumpAIWithPrompt('SATURDAY_PREP')" class="b-btn b-btn-inv text-xs sm:text-sm">${ICONS.ai}<span>AI PREP BRIEF</span></button>
+            <button onclick="jumpAIWithPrompt('WEEKLY_SUMMARY')" class="b-btn text-xs sm:text-sm">${ICONS.syllabus}<span>WEEKLY SUMMARY</span></button>
+            <button onclick="openBookReplacementModal()" class="b-btn text-xs sm:text-sm">${ICONS.plus}<span>BOOK RPL</span></button>
+            <button onclick="openAddPendingModal()" class="b-btn text-xs sm:text-sm">${ICONS.clock}<span>QUEUE MISSED</span></button>
+          </div>
+
+          <!-- Auto-Detected Alerts Strip -->
+          ${(noPracticeAlerts.length || overduePending.length) ? `
+            <div class="space-y-2.5">
+              <div class="font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                ${ICONS.alert}<span>AUTO-DETECTED ALERTS</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${noPracticeAlerts.map(a => `
+                  <div class="b-box b-shadow p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-ink text-paper">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="font-bold text-base uppercase">${esc(a.student.name)}</span>
+                        <span class="font-mono text-[11px] border border-paper px-1.5 py-0.5">NO PRACTICE ×${a.streak}</span>
+                      </div>
+                      <div class="text-xs text-rule mt-1">${a.student.instrument} · ${esc(a.student.currentSong)}</div>
+                    </div>
+                    <button onclick="askAIAboutStudent('${a.student.id}', 'PATTERN')" class="b-btn b-btn-sm !bg-paper !text-ink !border-paper shrink-0">ASK AI WHY</button>
+                  </div>
+                `).join('')}
+                ${overduePending.map(r => {
+                  const s = getStudentById(r.studentId);
+                  if (!s) return '';
+                  const wait = diffDays(r.missedDate, todayISO());
+                  return `
+                  <div class="b-box b-shadow p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-wash">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="font-bold text-base uppercase">${esc(s.name)}</span>
+                        <span class="font-mono text-[11px] bg-ink text-paper px-1.5 py-0.5">OVERDUE ${wait}D</span>
+                      </div>
+                      <div class="text-xs text-muted mt-1">Missed ${formatDateShort(r.missedDate)} · ${esc(r.reason || 'Replacement pending')}</div>
+                    </div>
+                    <button onclick="openBookReplacementModal('${r.id}')" class="b-btn b-btn-sm b-btn-inv shrink-0">BOOK NOW</button>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Upcoming Saturday Lesson Lineup -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-lg uppercase tracking-wide">Saturday Lineup — ${formatDateShort(satISO)}</h2>
+              <span class="font-mono text-xs text-muted">${satSlots.length} SLOTS</span>
+            </div>
+            <div class="space-y-3">
+              ${satSlots.length ? satSlots.map(slot => renderLessonCard(slot)).join('') : `
+                <div class="b-box p-6 text-center font-mono text-sm text-muted">No classes scheduled for this Saturday. Add a student in STUDENTS.</div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLessonCard(slot) {
+      const s = slot.student;
+      const logged = slot.log;
+      const statusTag = logged
+        ? (logged.attendance === 'PRESENT'
+            ? `<span class="font-mono text-[11px] bg-ink text-paper px-1.5 py-0.5 font-bold">LOGGED · ${logged.practice}</span>`
+            : `<span class="font-mono text-[11px] border-2 border-ink px-1.5 py-0.5 font-bold">${logged.attendance}</span>`)
+        : '';
+      const streak = getNoPracticeStreak(s.id);
+
+      return `
+        <div class="b-box b-shadow p-4 ${logged && logged.attendance === 'PRESENT' ? 'bg-wash' : 'bg-paper'}">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1.5 flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono font-bold text-sm bg-ink text-paper px-2 py-0.5">${formatTime12(slot.time)}</span>
+                <span class="font-mono text-xs border border-ink px-1.5 py-0.5">${slot.duration}M</span>
+                ${slot.kind === 'REPLACEMENT' ? `<span class="font-mono text-[11px] bg-ink text-paper px-1.5 py-0.5 font-bold">[RPL]</span>` : ''}
+                ${statusTag}
+                ${streak >= 2 ? `<span class="font-mono text-[11px] bg-ink text-paper px-1.5 py-0.5 font-bold">NO PRAC ×${streak}</span>` : ''}
+              </div>
+              <div class="flex flex-wrap items-baseline gap-2">
+                <button onclick="openStudentDetail('${s.id}')" class="text-xl font-bold uppercase hover:underline text-left">${esc(s.name)}</button>
+                <span class="font-mono text-xs text-muted uppercase">${s.instrument} · ${esc(s.grade)}</span>
+              </div>
+              <div class="text-sm">
+                <span class="font-mono text-xs font-bold uppercase text-muted">NEXT:</span> ${esc(s.whatsNext || 'Review current song')}
+              </div>
+              <div class="font-mono text-xs text-muted">
+                SONG: <strong class="text-ink">${esc(s.currentSong || '—')}</strong> · ${s.currentBpm || 0}/${s.targetBpm || 0} BPM
+              </div>
+            </div>
+
+            <div class="flex flex-wrap sm:flex-nowrap gap-2 shrink-0">
+              <button onclick="openLogLessonModal('${s.id}', '${slot.date}', '${slot.time}', ${slot.duration}, '${slot.kind}', '${slot.replId || ''}')" class="b-btn b-btn-sm b-btn-inv flex-1 sm:flex-none">
+                ${logged ? 'EDIT LOG' : 'LOG LESSON'}
+              </button>
+              <button onclick="quickQueueAbsent('${s.id}', '${slot.date}')" class="b-btn b-btn-sm flex-1 sm:flex-none">
+                ABSENT→RPL
+              </button>
+              <button onclick="openWhatsAppModal('${s.id}')" class="b-btn b-btn-sm flex-1 sm:flex-none" title="WhatsApp Recap">
+                ${ICONS.msg}<span class="sm:hidden md:inline">RECAP</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * LOG LESSON MODAL (with Interactive Timer & Flow Breakdown)
+     *************************************************************************/
+    function openLogLessonModal(studentId, dateISO, time, duration, kind = 'REGULAR', replId = '') {
+      const s = getStudentById(studentId);
+      if (!s) return;
+      const existing = state.logs.find(l => l.studentId === studentId && l.date === dateISO && l.type === kind);
+      const recTopic = getRecommendedTopic(s);
+      const instTopics = state.syllabus.filter(t => t.instrument === s.instrument);
+
+      const att = existing ? existing.attendance : 'PRESENT';
+      const prac = existing ? existing.practice : 'YES';
+      const focus = existing ? existing.focus : 4;
+      const song = existing ? existing.song : (s.currentSong || '');
+      const bpm = existing ? existing.bpm : (s.currentBpm || 0);
+      const topicId = existing ? existing.topicId : (recTopic ? recTopic.id : '');
+      const notes = existing ? existing.notes : '';
+      const homework = existing ? existing.homework : '';
+
+      // Flow breakdown based on duration
+      const flows = duration >= 60
+        ? [['Warm-up', '10m'], ['Review', '10m'], ['New Concept', '15m'], ['Song Work', '20m'], ['Wrap-up', '5m']]
+        : duration >= 45
+        ? [['Warm-up', '5m'], ['Review', '10m'], ['New Concept', '10m'], ['Song Work', '15m'], ['Wrap-up', '5m']]
+        : [['Warm-up', '5m'], ['Review', '5m'], ['New Concept', '7m'], ['Song Work', '10m'], ['Wrap-up', '3m']];
+
+      ui.timerSeconds = 0;
+      ui.timerRunning = false;
+
+      openModal(`LOG LESSON — ${s.name.toUpperCase()}`, `
+        <div class="font-mono text-xs bg-wash border-2 border-ink p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span>${formatDateShort(dateISO)} · ${formatTime12(time)} (${duration}m)</span>
+          <span class="bg-ink text-paper px-1.5 py-0.5">${kind}</span>
+        </div>
+
+        <!-- Interactive Lesson Timer & Flow Checklist -->
+        <div class="b-box p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-mono text-xs font-bold uppercase">Lesson Timer</div>
+            <div id="lessonTimerDisplay" class="font-mono text-2xl font-bold tracking-wider">00:00</div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="toggleLessonTimer()" id="timerStartBtn" class="b-btn b-btn-sm b-btn-inv">START</button>
+            <button type="button" onclick="resetLessonTimer()" class="b-btn b-btn-sm">RESET</button>
+            <span class="font-mono text-[11px] flex items-center justify-center text-muted border border-ink bg-wash">TARGET ${duration}M</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${flows.map(f => `
+              <label class="cursor-pointer inline-flex items-center gap-1 border border-ink px-2 py-1 text-[11px] font-mono bg-paper hover:bg-wash">
+                <input type="checkbox" class="accent-black"> ${f[0]} (${f[1]})
+              </label>
+            `).join('')}
+          </div>
+        </div>
+
+        <form onsubmit="saveLessonLog(event, '${s.id}', '${dateISO}', '${time}', ${duration}, '${kind}', '${replId}', '${existing ? existing.id : ''}')" class="space-y-3.5">
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Attendance</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${['PRESENT', 'ABSENT', 'CANCELLED'].map(v => `
+                <label class="cursor-pointer">
+                  <input type="radio" name="attendance" value="${v}" ${att === v ? 'checked' : ''} class="peer sr-only">
+                  <div class="border-2 border-ink py-2 text-center font-mono text-xs font-bold peer-checked:bg-ink peer-checked:text-paper">${v === 'ABSENT' ? 'ABSENT→RPL' : v}</div>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Home Practice?</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${['YES', 'PARTIAL', 'NO'].map(v => `
+                <label class="cursor-pointer">
+                  <input type="radio" name="practice" value="${v}" ${prac === v ? 'checked' : ''} class="peer sr-only">
+                  <div class="border-2 border-ink py-2 text-center font-mono text-xs font-bold peer-checked:bg-ink peer-checked:text-paper">${v}</div>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Confidence / Focus (1–5)</label>
+            <div class="grid grid-cols-5 gap-2">
+              ${[1,2,3,4,5].map(n => `
+                <label class="cursor-pointer">
+                  <input type="radio" name="focus" value="${n}" ${Number(focus) === n ? 'checked' : ''} class="peer sr-only">
+                  <div class="border-2 border-ink py-2 text-center font-mono text-sm font-bold peer-checked:bg-ink peer-checked:text-paper">${n}</div>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Current Song</label>
+              <input name="song" class="b-input" value="${esc(song)}" placeholder="Song title">
+            </div>
+            <div>
+              <label class="block font-mono text-xs font-bold uppercase mb-1">BPM</label>
+              <input name="bpm" type="number" class="b-input font-mono" value="${bpm}">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Syllabus Topic</label>
+              <select name="topicId" class="b-select text-sm">
+                <option value="">— None —</option>
+                ${instTopics.map(t => `<option value="${t.id}" ${topicId === t.id ? 'selected' : ''}>[${t.level}] ${esc(t.title)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Topic Status</label>
+              <select name="topicStatus" class="b-select text-sm">
+                <option value="">Keep Same</option>
+                <option value="IN_PROGRESS">IN PROGRESS</option>
+                <option value="MASTERED">MASTERED</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Teacher Lesson Notes</label>
+            <textarea name="notes" rows="2" class="b-textarea" placeholder="What clicked, what was tricky...">${esc(notes)}</textarea>
+          </div>
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Next Week Homework / What's Next</label>
+            <input name="homework" class="b-input" value="${esc(homework)}" placeholder="e.g., 5 mins/day chord switch at 72 BPM">
+          </div>
+
+          <div class="flex gap-2 pt-2">
+            <button type="submit" class="b-btn b-btn-inv flex-1">SAVE LESSON LOG</button>
+            <button type="button" onclick="closeModal()" class="b-btn">CANCEL</button>
+          </div>
+        </form>
+      `, true);
+    }
+
+    function toggleLessonTimer() {
+      const btn = document.getElementById('timerStartBtn');
+      if (ui.timerRunning) {
+        clearInterval(ui.timerInterval);
+        ui.timerRunning = false;
+        if (btn) btn.textContent = 'RESUME';
+      } else {
+        ui.timerRunning = true;
+        if (btn) btn.textContent = 'PAUSE';
+        ui.timerInterval = setInterval(() => {
+          ui.timerSeconds++;
+          const d = document.getElementById('lessonTimerDisplay');
+          if (d) {
+            const m = String(Math.floor(ui.timerSeconds / 60)).padStart(2, '0');
+            const s = String(ui.timerSeconds % 60).padStart(2, '0');
+            d.textContent = `${m}:${s}`;
+          }
+        }, 1000);
+      }
+    }
+    function resetLessonTimer() {
+      stopLessonTimer();
+      ui.timerSeconds = 0;
+      const d = document.getElementById('lessonTimerDisplay');
+      const btn = document.getElementById('timerStartBtn');
+      if (d) d.textContent = '00:00';
+      if (btn) btn.textContent = 'START';
+    }
+    function stopLessonTimer() {
+      clearInterval(ui.timerInterval);
+      ui.timerRunning = false;
+    }
+
+    function saveLessonLog(e, studentId, dateISO, time, duration, kind, replId, existingId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const attendance = fd.get('attendance');
+      const practice = fd.get('practice');
+      const focus = Number(fd.get('focus') || 3);
+      const song = fd.get('song').trim();
+      const bpm = Number(fd.get('bpm') || 0);
+      const topicId = fd.get('topicId');
+      const topicStatus = fd.get('topicStatus');
+      const notes = fd.get('notes').trim();
+      const homework = fd.get('homework').trim();
+
+      const s = getStudentById(studentId);
+      if (s) {
+        if (song) s.currentSong = song;
+        if (bpm) s.currentBpm = bpm;
+        if (homework) s.whatsNext = homework;
+        if (topicId && topicStatus) {
+          s.syllabusStatus = s.syllabusStatus || {};
+          s.syllabusStatus[topicId] = topicStatus;
+        }
+      }
+
+      const payload = {
+        id: existingId || uid('log'),
+        studentId,
+        date: dateISO,
+        time,
+        duration,
+        type: kind,
+        attendance,
+        practice,
+        focus,
+        song,
+        bpm,
+        topicId,
+        notes,
+        homework,
+      };
+
+      if (existingId) {
+        const idx = state.logs.findIndex(l => l.id === existingId);
+        if (idx >= 0) state.logs[idx] = payload;
+      } else {
+        state.logs.push(payload);
+      }
+
+      // Auto-queue replacement if ABSENT
+      if (attendance === 'ABSENT' && !state.pendingReplacements.some(r => r.studentId === studentId && r.missedDate === dateISO && r.status === 'PENDING')) {
+        state.pendingReplacements.push({
+          id: uid('rpl'),
+          studentId,
+          missedDate: dateISO,
+          reason: notes || 'Absent from lesson',
+          notes: '',
+          status: 'PENDING',
+        });
+      }
+
+      // Mark scheduled replacement completed
+      if (replId && attendance === 'PRESENT') {
+        const sr = state.scheduledReplacements.find(r => r.id === replId);
+        if (sr) sr.status = 'COMPLETED';
+      }
+
+      saveState();
+      closeModal();
+      renderView();
+      showToast(attendance === 'ABSENT' ? 'LOGGED & QUEUED RPL' : 'LESSON SAVED');
+    }
+
+    function quickQueueAbsent(studentId, dateISO) {
+      const s = getStudentById(studentId);
+      if (!s) return;
+      openModal(`ABSENT → QUEUE REPLACEMENT`, `
+        <form onsubmit="confirmQuickAbsent(event, '${studentId}', '${dateISO}')" class="space-y-3">
+          <div class="font-mono text-sm">Mark <strong>${esc(s.name)}</strong> absent on <strong>${formatDateShort(dateISO)}</strong> and add to Pending Replacement Queue?</div>
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Reason (Optional)</label>
+            <input name="reason" class="b-input" placeholder="e.g., Sick, school event, family trip">
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="b-btn b-btn-inv flex-1">QUEUE REPLACEMENT</button>
+            <button type="button" onclick="closeModal()" class="b-btn">CANCEL</button>
+          </div>
+        </form>
+      `);
+    }
+    function confirmQuickAbsent(e, studentId, dateISO) {
+      e.preventDefault();
+      const reason = new FormData(e.target).get('reason').trim() || 'Missed class';
+      const s = getStudentById(studentId);
+      // Add absent log
+      const existing = state.logs.find(l => l.studentId === studentId && l.date === dateISO && l.type === 'REGULAR');
+      if (existing) {
+        existing.attendance = 'ABSENT';
+        existing.notes = reason;
+      } else {
+        state.logs.push({
+          id: uid('log'), studentId, date: dateISO, time: s?.satTime || '10:00', duration: s?.duration || 30,
+          type: 'REGULAR', attendance: 'ABSENT', practice: 'NO', focus: 0, song: s?.currentSong || '', bpm: s?.currentBpm || 0, topicId: '', notes: reason, homework: ''
+        });
+      }
+      state.pendingReplacements.push({
+        id: uid('rpl'), studentId, missedDate: dateISO, reason, notes: '', status: 'PENDING'
+      });
+      saveState();
+      closeModal();
+      renderView();
+      showToast('QUEUED REPLACEMENT');
+    }
+
+    function openWhatsAppModal(studentId) {
+      const s = getStudentById(studentId);
+      if (!s) return;
+      const last = getStudentLogs(studentId).find(l => l.attendance === 'PRESENT');
+      const nextSat = getNextSaturdayISO();
+      const msg = `Hi! Here is a quick lesson recap for ${s.name} (${s.instrument}, ${s.grade}):\n\n` +
+        `Date: ${last ? formatDateShort(last.date) : formatDateShort(todayISO())}\n` +
+        `Song: ${s.currentSong || '—'} (${s.currentBpm || 0}/${s.targetBpm || 0} BPM)\n` +
+        `Covered: ${last && last.notes ? last.notes : s.whatsNext}\n` +
+        `Homework: ${last && last.homework ? last.homework : s.whatsNext}\n` +
+        `Next class: ${formatDateShort(nextSat)} at ${formatTime12(s.satTime)}\n\n` +
+        `Keep it light & consistent — even 5 minutes a day makes a huge difference!`;
+
+      openModal(`WHATSAPP RECAP — ${s.name.toUpperCase()}`, `
+        <textarea id="waText" rows="9" class="b-textarea font-mono text-sm">${esc(msg)}</textarea>
+        <div class="flex gap-2">
+          <button onclick="copyToClipboard(document.getElementById('waText').value, 'RECAP COPIED!')" class="b-btn b-btn-inv flex-1">${ICONS.copy}<span>COPY FOR WHATSAPP</span></button>
+          <button onclick="closeModal()" class="b-btn">CLOSE</button>
+        </div>
+      `);
+    }
+
+    /*************************************************************************
+     * VIEW 2: CALENDAR + PENDING REPLACEMENT QUEUE
+     *************************************************************************/
+    function renderCalendarView() {
+      const pending = state.pendingReplacements.filter(r => r.status === 'PENDING');
+      const monthName = new Date(ui.calYear, ui.calMonth, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const firstDay = new Date(ui.calYear, ui.calMonth, 1).getDay();
+      const daysInMonth = new Date(ui.calYear, ui.calMonth + 1, 0).getDate();
+      const cells = [];
+      for (let i = 0; i < firstDay; i++) cells.push(null);
+      for (let d = 1; d <= daysInMonth; d++) {
+        cells.push(toISO(new Date(ui.calYear, ui.calMonth, d)));
+      }
+      const daySlots = getScheduleForDate(ui.selectedCalDate);
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-ink pb-3">
+            <div>
+              <div class="font-mono text-xs text-muted uppercase">Schedule &amp; Makeups</div>
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight uppercase">Calendar</h1>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="ui.calView='MONTH';renderView()" class="b-btn b-btn-sm ${ui.calView==='MONTH' ? 'b-btn-inv' : ''}">MONTH</button>
+              <button onclick="ui.calView='AGENDA';renderView()" class="b-btn b-btn-sm ${ui.calView==='AGENDA' ? 'b-btn-inv' : ''}">AGENDA</button>
+              <button onclick="openBookReplacementModal()" class="b-btn b-btn-sm b-btn-inv">${ICONS.plus}<span>BOOK RPL</span></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+            <!-- Pending Replacement Queue (top on mobile, right sidebar on desktop) -->
+            <div class="order-1 lg:order-2 b-box b-shadow p-4 space-y-3 bg-wash">
+              <div class="flex items-center justify-between border-b-2 border-ink pb-2">
+                <span class="font-bold uppercase text-sm">Pending RPL Queue (${pending.length})</span>
+                <button onclick="openAddPendingModal()" class="b-btn b-btn-sm !min-h-[30px] !px-2 !py-0.5 !text-[11px]">+ ADD</button>
+              </div>
+              <div class="space-y-2.5">
+                ${pending.length ? pending.map(r => {
+                  const s = getStudentById(r.studentId);
+                  if (!s) return '';
+                  const wait = diffDays(r.missedDate, todayISO());
+                  return `
+                    <div class="b-box p-3 bg-paper space-y-2">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <div class="font-bold uppercase text-sm">${esc(s.name)}</div>
+                          <div class="font-mono text-[11px] text-muted">${s.instrument} · Missed ${formatDateShort(r.missedDate)}</div>
+                        </div>
+                        <span class="font-mono text-[11px] px-1.5 py-0.5 font-bold ${wait >= 7 ? 'bg-ink text-paper' : 'border border-ink'}">${wait}D</span>
+                      </div>
+                      <div class="text-xs text-muted">${esc(r.reason || 'No reason noted')}</div>
+                      <div class="flex gap-2">
+                        <button onclick="openBookReplacementModal('${r.id}')" class="b-btn b-btn-sm b-btn-inv flex-1">BOOK SLOT</button>
+                        <button onclick="waivePending('${r.id}')" class="b-btn b-btn-sm">WAIVE</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('') : `<div class="font-mono text-xs text-muted py-4 text-center">No pending replacements. All caught up!</div>`}
+              </div>
+            </div>
+
+            <!-- Calendar Grid + Selected Day Panel -->
+            <div class="order-2 lg:order-1 lg:col-span-2 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <button onclick="shiftMonth(-1)" class="b-btn b-btn-sm">${ICONS.chevL}</button>
+                <div class="font-bold uppercase tracking-wide text-lg">${monthName}</div>
+                <div class="flex gap-2">
+                  <button onclick="goCalToday()" class="b-btn b-btn-sm">TODAY</button>
+                  <button onclick="shiftMonth(1)" class="b-btn b-btn-sm">${ICONS.chevR}</button>
+                </div>
+              </div>
+
+              ${ui.calView === 'MONTH' ? `
+                <div class="b-box b-shadow overflow-hidden">
+                  <div class="grid grid-cols-7 border-b-2 border-ink bg-wash font-mono text-[11px] font-bold text-center">
+                    ${['SUN','MON','TUE','WED','THU','FRI','SAT'].map(d => `<div class="py-2 border-r border-ink last:border-r-0">${d}</div>`).join('')}
+                  </div>
+                  <div class="grid grid-cols-7">
+                    ${cells.map(iso => {
+                      if (!iso) return `<div class="min-h-[58px] sm:min-h-[72px] border-r border-b border-rule bg-wash/50"></div>`;
+                      const slots = getScheduleForDate(iso);
+                      const isToday = iso === todayISO();
+                      const isSel = iso === ui.selectedCalDate;
+                      const isSat = parseISO(iso).getDay() === 6;
+                      const hasRpl = slots.some(x => x.kind === 'REPLACEMENT');
+                      const dayNum = parseISO(iso).getDate();
+                      return `
+                        <button onclick="ui.selectedCalDate='${iso}';renderView()" class="min-h-[58px] sm:min-h-[74px] p-1 border-r border-b border-ink text-left flex flex-col justify-between transition-colors ${isSel ? 'bg-ink text-paper' : (isSat ? 'bg-wash border-t-4 border-t-ink' : 'bg-paper hover:bg-wash')}">
+                          <div class="flex items-center justify-between w-full">
+                            <span class="font-mono text-xs font-bold ${isToday && !isSel ? 'underline' : ''}">${dayNum}</span>
+                            ${hasRpl ? `<span class="font-mono text-[9px] px-1 ${isSel ? 'bg-paper text-ink' : 'bg-ink text-paper'} font-bold">RPL</span>` : ''}
+                          </div>
+                          ${slots.length ? `<div class="font-mono text-[10px] font-bold truncate">${slots.length} CLS</div>` : ''}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : `
+                <div class="space-y-2.5">
+                  ${renderAgendaList()}
+                </div>
+              `}
+
+              <!-- Selected Day Detail Panel -->
+              <div class="b-box b-shadow p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-2">
+                  <div>
+                    <div class="font-mono text-[11px] text-muted uppercase">Selected Date</div>
+                    <div class="font-bold text-lg uppercase">${formatDateLong(ui.selectedCalDate)}</div>
+                  </div>
+                  <button onclick="openBookReplacementModal('', '${ui.selectedCalDate}')" class="b-btn b-btn-sm b-btn-inv">${ICONS.plus}<span>ADD RPL HERE</span></button>
+                </div>
+                <div class="space-y-2.5">
+                  ${daySlots.length ? daySlots.map(slot => renderLessonCard(slot)).join('') : `
+                    <div class="font-mono text-xs text-muted py-3 text-center">No regular or replacement classes on this day.</div>
+                  `}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAgendaList() {
+      const start = addDays(todayISO(), -7);
+      const rows = [];
+      for (let i = 0; i < 28; i++) {
+        const iso = addDays(start, i);
+        const slots = getScheduleForDate(iso);
+        if (slots.length) {
+          rows.push(`
+            <div class="b-box p-3 space-y-2">
+              <div class="flex items-center justify-between border-b border-ink pb-1">
+                <span class="font-mono font-bold text-xs uppercase">${formatDateLong(iso)}</span>
+                <span class="font-mono text-[11px]">${slots.length} CLASS${slots.length>1?'ES':''}</span>
+              </div>
+              ${slots.map(sl => `
+                <div class="flex items-center justify-between gap-2 text-sm">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-xs font-bold">${formatTime12(sl.time)}</span>
+                    <span class="font-bold uppercase">${esc(sl.student.name)}</span>
+                    ${sl.kind==='REPLACEMENT' ? `<span class="font-mono text-[10px] bg-ink text-paper px-1">RPL</span>` : ''}
+                  </div>
+                  <button onclick="openLogLessonModal('${sl.studentId}','${sl.date}','${sl.time}',${sl.duration},'${sl.kind}','${sl.replId||''}')" class="b-btn b-btn-sm !min-h-[30px] !py-0.5">LOG</button>
+                </div>
+              `).join('')}
+            </div>
+          `);
+        }
+      }
+      return rows.join('') || `<div class="b-box p-4 font-mono text-xs text-muted">No classes in agenda window.</div>`;
+    }
+
+    function shiftMonth(delta) {
+      ui.calMonth += delta;
+      if (ui.calMonth < 0) { ui.calMonth = 11; ui.calYear--; }
+      if (ui.calMonth > 11) { ui.calMonth = 0; ui.calYear++; }
+      renderView();
+    }
+    function goCalToday() {
+      const now = new Date();
+      ui.calMonth = now.getMonth();
+      ui.calYear = now.getFullYear();
+      ui.selectedCalDate = todayISO();
+      renderView();
+    }
+
+    function openAddPendingModal() {
+      openModal('ADD PENDING REPLACEMENT', `
+        <form onsubmit="saveNewPending(event)" class="space-y-3">
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Student</label>
+            <select name="studentId" class="b-select" required>
+              ${state.students.map(s => `<option value="${s.id}">${esc(s.name)} (${s.instrument})</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Original Missed Date</label>
+            <input type="date" name="missedDate" class="b-input font-mono" value="${todayISO()}" required>
+          </div>
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Reason</label>
+            <input name="reason" class="b-input" placeholder="e.g., Sick, travel, school exam">
+          </div>
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Notes</label>
+            <input name="notes" class="b-input" placeholder="Preferred weekday evening, etc.">
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="b-btn b-btn-inv flex-1">ADD TO QUEUE</button>
+            <button type="button" onclick="closeModal()" class="b-btn">CANCEL</button>
+          </div>
+        </form>
+      `);
+    }
+    function saveNewPending(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.pendingReplacements.push({
+        id: uid('rpl'),
+        studentId: fd.get('studentId'),
+        missedDate: fd.get('missedDate'),
+        reason: fd.get('reason').trim(),
+        notes: fd.get('notes').trim(),
+        status: 'PENDING',
+      });
+      saveState();
+      closeModal();
+      renderView();
+      showToast('ADDED TO RPL QUEUE');
+    }
+
+    function waivePending(id) {
+      const r = state.pendingReplacements.find(x => x.id === id);
+      if (r) r.status = 'WAIVED';
+      saveState();
+      renderView();
+      showToast('PENDING RPL WAIVED');
+    }
+
+    function openBookReplacementModal(pendingId = '', defaultDate = '') {
+      const pendingItem = pendingId ? state.pendingReplacements.find(r => r.id === pendingId) : null;
+      const defaultStudentId = pendingItem ? pendingItem.studentId : (state.students[0]?.id || '');
+      const stu = getStudentById(defaultStudentId);
+      const dateVal = defaultDate || getNextWeekdayISO(3);
+      const timeVal = '17:00';
+      const durVal = stu ? stu.duration : 30;
+
+      openModal('BOOK REPLACEMENT CLASS', `
+        <form onsubmit="confirmBookReplacement(event, '${pendingId}')" class="space-y-3" id="bookRplForm">
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Student</label>
+            <select name="studentId" class="b-select" required>
+              ${state.students.map(s => `<option value="${s.id}" ${s.id===defaultStudentId?'selected':''}>${esc(s.name)} (${s.instrument})</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Date</label>
+              <input type="date" name="date" class="b-input font-mono" value="${dateVal}" oninput="refreshConflictCheck()" required>
+            </div>
+            <div>
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Start Time</label>
+              <input type="time" name="time" class="b-input font-mono" value="${timeVal}" oninput="refreshConflictCheck()" required>
+            </div>
+            <div>
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Duration</label>
+              <select name="duration" class="b-select font-mono" onchange="refreshConflictCheck()">
+                ${[30,45,60].map(d => `<option value="${d}" ${Number(durVal)===d?'selected':''}>${d} min</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div id="conflictBox" class="hidden b-box bg-ink text-paper p-3 font-mono text-xs"></div>
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Notes</label>
+            <input name="notes" class="b-input" placeholder="Weekday makeup focus...">
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="b-btn b-btn-inv flex-1">CONFIRM REPLACEMENT</button>
+            <button type="button" onclick="closeModal()" class="b-btn">CANCEL</button>
+          </div>
+        </form>
+      `);
+      setTimeout(refreshConflictCheck, 50);
+    }
+
+    function refreshConflictCheck() {
+      const form = document.getElementById('bookRplForm');
+      const box = document.getElementById('conflictBox');
+      if (!form || !box) return;
+      const date = form.date.value;
+      const time = form.time.value;
+      const dur = Number(form.duration.value || 30);
+      const conflict = checkTimeConflict(date, time, dur);
+      if (conflict) {
+        const open = suggestOpenSlots(date, dur);
+        box.innerHTML = `<strong>TIME CONFLICT:</strong> Overlaps with <strong>${esc(conflict.student.name)}</strong> at ${formatTime12(conflict.time)} (${conflict.duration}m).` +
+          (open.length ? `<div class="mt-2 flex flex-wrap gap-1.5"><span>OPEN:</span>${open.map(o => `<button type="button" onclick="document.getElementById('bookRplForm').time.value='${o}';refreshConflictCheck()" class="border border-paper px-1.5 py-0.5 hover:bg-paper hover:text-ink">${formatTime12(o)}</button>`).join('')}</div>` : '');
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function confirmBookReplacement(e, pendingId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const date = fd.get('date');
+      state.scheduledReplacements.push({
+        id: uid('srpl'),
+        studentId: fd.get('studentId'),
+        date,
+        time: fd.get('time'),
+        duration: Number(fd.get('duration') || 30),
+        pendingId: pendingId || null,
+        notes: fd.get('notes').trim(),
+        status: 'SCHEDULED',
+      });
+      if (pendingId) {
+        const p = state.pendingReplacements.find(x => x.id === pendingId);
+        if (p) p.status = 'SCHEDULED';
+      }
+      ui.selectedCalDate = date;
+      saveState();
+      closeModal();
+      renderView();
+      showToast('REPLACEMENT SCHEDULED');
+    }
+
+    /*************************************************************************
+     * VIEW 3: STUDENTS (Roster, Filters & Deep-Dive Drawer)
+     *************************************************************************/
+    function renderStudentsView() {
+      let list = [...state.students];
+      const q = ui.studentSearch.trim().toLowerCase();
+      if (q) {
+        list = list.filter(s => s.name.toLowerCase().includes(q) || (s.currentSong||'').toLowerCase().includes(q) || s.grade.toLowerCase().includes(q));
+      }
+      if (ui.studentFilter === 'NEEDS_PRACTICE') {
+        list = list.filter(s => getNoPracticeStreak(s.id) >= 2);
+      } else if (ui.studentFilter !== 'ALL') {
+        list = list.filter(s => s.instrument === ui.studentFilter);
+      }
+
+      if (ui.studentSort === 'TIME') list.sort((a, b) => (a.satTime||'').localeCompare(b.satTime||''));
+      if (ui.studentSort === 'NAME') list.sort((a, b) => a.name.localeCompare(b.name));
+      if (ui.studentSort === 'GRADE') list.sort((a, b) => a.grade.localeCompare(b.grade));
+      if (ui.studentSort === 'ATTENTION') list.sort((a, b) => getNoPracticeStreak(b.id) - getNoPracticeStreak(a.id));
+
+      const filters = [
+        ['ALL', 'ALL'], ['ACOUSTIC', 'ACOUSTIC'], ['ELECTRIC', 'ELECTRIC'], ['UKULELE', 'UKULELE'], ['NEEDS_PRACTICE', 'NEEDS PRACTICE']
+      ];
+
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-ink pb-3">
+            <div>
+              <div class="font-mono text-xs text-muted uppercase">Studio Roster</div>
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight uppercase">Students (${state.students.length})</h1>
+            </div>
+            <button onclick="openStudentFormModal()" class="b-btn b-btn-inv text-sm">${ICONS.plus}<span>ADD STUDENT</span></button>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex flex-wrap gap-2">
+            ${filters.map(([id, lbl]) => `
+              <button onclick="ui.studentFilter='${id}';renderView()" class="b-btn b-btn-sm ${ui.studentFilter===id ? 'b-btn-inv' : ''}">${lbl}</button>
+            `).join('')}
+          </div>
+
+          <!-- Search & Sort -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input type="text" class="b-input sm:col-span-2" placeholder="Search student name, song, or grade..." value="${esc(ui.studentSearch)}" oninput="ui.studentSearch=this.value;renderView()">
+            <select class="b-select font-mono text-sm" onchange="ui.studentSort=this.value;renderView()">
+              <option value="TIME" ${ui.studentSort==='TIME'?'selected':''}>SORT: SAT TIME</option>
+              <option value="NAME" ${ui.studentSort==='NAME'?'selected':''}>SORT: NAME</option>
+              <option value="GRADE" ${ui.studentSort==='GRADE'?'selected':''}>SORT: GRADE</option>
+              <option value="ATTENTION" ${ui.studentSort==='ATTENTION'?'selected':''}>SORT: ATTENTION</option>
+            </select>
+          </div>
+
+          <!-- Cards Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${list.length ? list.map(s => {
+              const blocks = getRecentPracticeBlocks(s.id, 4);
+              const streak = getNoPracticeStreak(s.id);
+              const pend = getPendingForStudent(s.id).length;
+              return `
+                <div onclick="openStudentDetail('${s.id}')" class="b-box b-shadow p-4 cursor-pointer hover:bg-wash transition-colors flex flex-col justify-between gap-3">
+                  <div class="space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="text-xl font-bold uppercase leading-tight">${esc(s.name)}</div>
+                        <div class="font-mono text-xs text-muted mt-0.5">${s.instrument} · ${esc(s.grade)} · ${esc(s.track)}</div>
+                      </div>
+                      <span class="font-mono text-xs font-bold border-2 border-ink px-2 py-0.5 bg-paper shrink-0">SAT ${formatTime12(s.satTime)}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${streak >= 2 ? `<span class="font-mono text-[11px] bg-ink text-paper px-1.5 py-0.5 font-bold">NO PRACTICE ×${streak}</span>` : ''}
+                      ${pend > 0 ? `<span class="font-mono text-[11px] border-2 border-ink px-1.5 py-0.5 font-bold">PENDING RPL ×${pend}</span>` : ''}
+                    </div>
+                    <div class="text-sm"><span class="font-mono text-xs font-bold text-muted">NEXT:</span> ${esc(s.whatsNext || '—')}</div>
+                    <div class="font-mono text-xs text-muted">SONG: <strong class="text-ink">${esc(s.currentSong || '—')}</strong></div>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-rule">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-mono text-[10px] text-muted mr-1">STREAK:</span>
+                      ${blocks.length ? blocks.map(p => {
+                        const cls = p === 'YES' ? 'bg-ink' : p === 'PARTIAL' ? 'pat-half' : 'bg-paper';
+                        return `<span class="w-4 h-4 border-2 border-ink inline-block ${cls}" title="${p}"></span>`;
+                      }).join('') : `<span class="font-mono text-[10px] text-muted">NO LOGS</span>`}
+                    </div>
+                    <span class="font-mono text-xs font-bold underline">OPEN →</span>
+                  </div>
+                </div>
+              `;
+            }).join('') : `<div class="b-box p-6 md:col-span-2 text-center font-mono text-sm text-muted">No matching students.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function openStudentFormModal(studentId = '') {
+      const s = studentId ? getStudentById(studentId) : null;
+      openModal(s ? `EDIT STUDENT — ${s.name.toUpperCase()}` : 'ADD NEW STUDENT', `
+        <form onsubmit="saveStudentForm(event, '${studentId}')" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Full Name</label>
+              <input name="name" class="b-input" value="${esc(s?.name || '')}" required>
+            </div>
+            <div>
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Instrument</label>
+              <select name="instrument" class="b-select">
+                ${['ACOUSTIC','ELECTRIC','UKULELE'].map(i => `<option value="${i}" ${s?.instrument===i?'selected':''}>${i}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Grade / Level</label>
+              <select name="grade" class="b-select">
+                ${['Debut / Beginner','Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6','Grade 7','Grade 8','Advanced'].map(g => `<option value="${g}" ${s?.grade===g?'selected':''}>${g}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Track</label>
+              <select name="track" class="b-select">
+                ${['All-Rounded','Rockschool Exam','ABRSM / Classic'].map(t => `<option value="${t}" ${s?.track===t?'selected':''}>${t}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Regular Sat Time</label>
+              <input type="time" name="satTime" class="b-input font-mono" value="${s?.satTime || '10:00'}">
+            </div>
+            <div>
+              <label class="block font-mono text-xs font-bold uppercase mb-1">Duration</label>
+              <select name="duration" class="b-select font-mono">
+                ${[30,45,60].map(d => `<option value="${d}" ${Number(s?.duration||30)===d?'selected':''}>${d} min</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Current Song</label>
+            <input name="currentSong" class="b-input" value="${esc(s?.currentSong || '')}">
+          </div>
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">What's Next / Focus Goal</label>
+            <input name="whatsNext" class="b-input" value="${esc(s?.whatsNext || '')}">
+          </div>
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase mb-1">Teacher Notes / Learning Style</label>
+            <textarea name="notes" rows="2" class="b-textarea">${esc(s?.notes || '')}</textarea>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="b-btn b-btn-inv flex-1">${s ? 'SAVE CHANGES' : 'CREATE STUDENT'}</button>
+            <button type="button" onclick="closeModal()" class="b-btn">CANCEL</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveStudentForm(e, studentId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const data = {
+        name: fd.get('name').trim(),
+        instrument: fd.get('instrument'),
+        grade: fd.get('grade'),
+        track: fd.get('track'),
+        satTime: fd.get('satTime'),
+        duration: Number(fd.get('duration') || 30),
+        currentSong: fd.get('currentSong').trim(),
+        whatsNext: fd.get('whatsNext').trim(),
+        notes: fd.get('notes').trim(),
+      };
+      if (studentId) {
+        const s = getStudentById(studentId);
+        if (s) Object.assign(s, data);
+      } else {
+        state.students.push({
+          id: uid('stu'),
+          ...data,
+          currentBpm: 0,
+          targetBpm: 80,
+          repertoire: data.currentSong ? [{ id: uid('rep'), title: data.currentSong, status: 'LEARNING', currentBpm: 0, targetBpm: 80, key: '', note: '' }] : [],
+          syllabusStatus: {},
+        });
+      }
+      saveState();
+      closeModal();
+      renderView();
+      showToast(studentId ? 'STUDENT UPDATED' : 'STUDENT ADDED');
+    }
+
+    function openStudentDetail(studentId) {
+      const s = getStudentById(studentId);
+      if (!s) return;
+      const logs = getStudentLogs(studentId);
+      const streak = getNoPracticeStreak(studentId);
+      const recTopic = getRecommendedTopic(s);
+      const instTopics = state.syllabus.filter(t => t.instrument === s.instrument);
+
+      openModal(`${s.name.toUpperCase()} — PROFILE`, `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-wash border-2 border-ink p-3">
+            <div>
+              <div class="font-mono text-xs font-bold">${s.instrument} · ${esc(s.grade)} · ${esc(s.track)}</div>
+              <div class="font-mono text-xs text-muted mt-0.5">Regular: SAT ${formatTime12(s.satTime)} (${s.duration}m)</div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="openStudentFormModal('${s.id}')" class="b-btn b-btn-sm">EDIT</button>
+              <button onclick="deleteStudentConfirm('${s.id}')" class="b-btn b-btn-sm">DEL</button>
+            </div>
+          </div>
+
+          ${streak >= 2 ? `
+            <div class="b-box bg-ink text-paper p-3 flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-bold">ALERT: ${streak} CONSECUTIVE NO-PRACTICE WEEKS</span>
+              <button onclick="closeModal();askAIAboutStudent('${s.id}','PATTERN')" class="b-btn b-btn-sm !bg-paper !text-ink !border-paper">ASK AI</button>
+            </div>
+          ` : ''}
+
+          <!-- Quick Action Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button onclick="closeModal();openLogLessonModal('${s.id}','${getNextSaturdayISO()}','${s.satTime}',${s.duration},'REGULAR','')" class="b-btn b-btn-sm b-btn-inv">LOG LESSON</button>
+            <button onclick="closeModal();quickQueueAbsent('${s.id}','${getNextSaturdayISO()}')" class="b-btn b-btn-sm">QUEUE RPL</button>
+            <button onclick="closeModal();openWhatsAppModal('${s.id}')" class="b-btn b-btn-sm">RECAP</button>
+            <button onclick="closeModal();askAIAboutStudent('${s.id}','GENERAL')" class="b-btn b-btn-sm">ASK AI</button>
+          </div>
+
+          <!-- Notes & Recommended Next -->
+          <div class="b-box p-3 space-y-1.5 text-sm">
+            <div><span class="font-mono text-xs font-bold text-muted">WHAT'S NEXT:</span> ${esc(s.whatsNext || '—')}</div>
+            ${recTopic ? `<div class="font-mono text-xs"><span class="bg-ink text-paper px-1 mr-1">RECOMMENDED</span> ${esc(recTopic.title)}</div>` : ''}
+            <div class="text-xs text-muted pt-1">${esc(s.notes || 'No teacher notes yet.')}</div>
+          </div>
+
+          <!-- Practice History Bar -->
+          <div class="space-y-1.5">
+            <div class="font-mono text-xs font-bold uppercase">Recent Attendance &amp; Practice</div>
+            <div class="flex flex-wrap gap-2">
+              ${logs.slice(0,8).reverse().map(l => `
+                <div class="border-2 border-ink p-1.5 text-center min-w-[54px] ${l.attendance!=='PRESENT' ? 'pat-stripe' : ''}">
+                  <div class="font-mono text-[9px]">${l.date.slice(5)}</div>
+                  <div class="w-4 h-4 mx-auto my-1 border-2 border-ink ${l.attendance!=='PRESENT'?'bg-paper':(l.practice==='YES'?'bg-ink':(l.practice==='PARTIAL'?'pat-half':'bg-paper'))}"></div>
+                  <div class="font-mono text-[9px] font-bold">${l.attendance!=='PRESENT'?l.attendance.slice(0,3):l.practice}</div>
+                </div>
+              `).join('') || `<span class="font-mono text-xs text-muted">No logs yet.</span>`}
+            </div>
+          </div>
+
+          <!-- Repertoire -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="font-mono text-xs font-bold uppercase">Repertoire &amp; BPM</div>
+              <button onclick="openAddSongPrompt('${s.id}')" class="font-mono text-xs font-bold underline">+ ADD SONG</button>
+            </div>
+            <div class="space-y-1.5">
+              ${(s.repertoire || []).map(r => `
+                <div class="border-2 border-ink p-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-bold">${esc(r.title)}</div>
+                    <div class="font-mono text-muted">${r.status} · ${r.currentBpm}/${r.targetBpm} BPM ${r.key ? '· '+esc(r.key) : ''}</div>
+                  </div>
+                </div>
+              `).join('') || `<div class="font-mono text-xs text-muted">No songs added yet.</div>`}
+            </div>
+          </div>
+
+          <!-- Student Syllabus Quick Toggle -->
+          <div class="space-y-2">
+            <div class="font-mono text-xs font-bold uppercase">Syllabus Quick Check</div>
+            <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+              ${instTopics.map(t => {
+                const st = (s.syllabusStatus || {})[t.id] || 'NOT_STARTED';
+                const cls = st==='MASTERED' ? 'bg-ink text-paper' : (st==='IN_PROGRESS' ? 'pat-stripe' : 'bg-paper');
+                return `
+                  <button onclick="cycleSyllabusStatus('${s.id}','${t.id}', true)" class="w-full border-2 border-ink px-2.5 py-2 flex items-center justify-between gap-2 text-left text-xs ${cls}">
+                    <span class="font-medium">[${t.level}] ${esc(t.title)}</span>
+                    <span class="font-mono font-bold shrink-0">${st.replace('_',' ')}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Lesson Log History -->
+          <div class="space-y-2">
+            <div class="font-mono text-xs font-bold uppercase">Lesson History (${logs.length})</div>
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+              ${logs.map(l => `
+                <div class="border border-ink p-2.5 text-xs bg-wash/60">
+                  <div class="flex justify-between font-mono font-bold">
+                    <span>${formatDateShort(l.date)} · ${l.attendance}</span>
+                    <span>PRAC: ${l.practice}</span>
+                  </div>
+                  <div class="mt-1">${esc(l.notes || '—')}</div>
+                  ${l.homework ? `<div class="font-mono text-[11px] text-muted mt-0.5">HW: ${esc(l.homework)}</div>` : ''}
+                </div>
+              `).join('') || `<div class="font-mono text-xs text-muted">No lessons logged yet.</div>`}
+            </div>
+          </div>
+        </div>
+      `, true);
+    }
+
+    function openAddSongPrompt(studentId) {
+      openModal('ADD SONG TO REPERTOIRE', `
+        <form onsubmit="saveNewSong(event,'${studentId}')" class="space-y-3">
+          <input name="title" class="b-input" placeholder="Song title" required>
+          <div class="grid grid-cols-2 gap-3">
+            <input name="currentBpm" type="number" class="b-input font-mono" placeholder="Current BPM" value="60">
+            <input name="targetBpm" type="number" class="b-input font-mono" placeholder="Target BPM" value="90">
+          </div>
+          <input name="key" class="b-input" placeholder="Key / Capo / Tuning">
+          <select name="status" class="b-select">
+            <option value="LEARNING">LEARNING</option>
+            <option value="QUEUED">QUEUED</option>
+            <option value="POLISHED">POLISHED</option>
+          </select>
+          <button type="submit" class="b-btn b-btn-inv w-full">SAVE SONG</button>
+        </form>
+      `);
+    }
+    function saveNewSong(e, studentId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const s = getStudentById(studentId);
+      if (s) {
+        s.repertoire = s.repertoire || [];
+        s.repertoire.push({
+          id: uid('rep'),
+          title: fd.get('title').trim(),
+          currentBpm: Number(fd.get('currentBpm')||0),
+          targetBpm: Number(fd.get('targetBpm')||0),
+          key: fd.get('key').trim(),
+          status: fd.get('status'),
+          note: '',
+        });
+        saveState();
+      }
+      openStudentDetail(studentId);
+      showToast('SONG ADDED');
+    }
+
+    function deleteStudentConfirm(studentId) {
+      const s = getStudentById(studentId);
+      if (!s) return;
+      openModal('DELETE STUDENT?', `
+        <div class="font-mono text-sm">Delete <strong>${esc(s.name)}</strong> and remove them from the regular Saturday schedule?</div>
+        <div class="flex gap-2">
+          <button onclick="executeDeleteStudent('${studentId}')" class="b-btn b-btn-inv flex-1">DELETE</button>
+          <button onclick="openStudentDetail('${studentId}')" class="b-btn">CANCEL</button>
+        </div>
+      `);
+    }
+    function executeDeleteStudent(studentId) {
+      state.students = state.students.filter(x => x.id !== studentId);
+      saveState();
+      closeModal();
+      renderView();
+      showToast('STUDENT DELETED');
+    }
+
+    /*************************************************************************
+     * VIEW 4: SYLLABUS (Master Curriculum + Student-Linked Progress)
+     *************************************************************************/
+    function renderSyllabusView() {
+      const scopeStudent = ui.syllabusStudentId !== 'MASTER' ? getStudentById(ui.syllabusStudentId) : null;
+      const topics = state.syllabus.filter(t => t.instrument === ui.syllabusInstrument && t.level === ui.syllabusLevel);
+      const rec = scopeStudent ? getRecommendedTopic(scopeStudent) : null;
+
+      let pct = 0;
+      if (scopeStudent && topics.length) {
+        const mastered = topics.filter(t => (scopeStudent.syllabusStatus || {})[t.id] === 'MASTERED').length;
+        pct = Math.round((mastered / topics.length) * 100);
+      }
+
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-ink pb-3">
+            <div>
+              <div class="font-mono text-xs text-muted uppercase">Curriculum &amp; Mastery</div>
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight uppercase">Syllabus</h1>
+            </div>
+            <button onclick="openAddTopicModal()" class="b-btn b-btn-inv text-sm">${ICONS.plus}<span>ADD TOPIC</span></button>
+          </div>
+
+          <!-- Student Scope Selector -->
+          <div class="b-box p-3 bg-wash flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <label class="font-mono text-xs font-bold uppercase shrink-0">View Scope:</label>
+            <select class="b-select font-mono text-sm sm:max-w-xs" onchange="changeSyllabusScope(this.value)">
+              <option value="MASTER" ${ui.syllabusStudentId==='MASTER'?'selected':''}>MASTER CURRICULUM VIEW</option>
+              ${state.students.map(s => `<option value="${s.id}" ${ui.syllabusStudentId===s.id?'selected':''}>${esc(s.name)} (${s.instrument} · ${esc(s.grade)})</option>`).join('')}
+            </select>
+          </div>
+
+          <!-- Instrument Tabs -->
+          <div class="grid grid-cols-3 gap-2">
+            ${[['ACOUSTIC','ACOUSTIC'],['ELECTRIC','ELECTRIC'],['UKULELE','UKULELE']].map(([id,lbl]) => `
+              <button onclick="ui.syllabusInstrument='${id}';renderView()" class="b-btn b-btn-sm ${ui.syllabusInstrument===id?'b-btn-inv':''}">${lbl}</button>
+            `).join('')}
+          </div>
+
+          <!-- Level Selector -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${LEVEL_GROUPS.map(g => `
+              <button onclick="ui.syllabusLevel='${g.id}';renderView()" class="b-btn b-btn-sm ${ui.syllabusLevel===g.id?'b-btn-inv':''}">${g.label}</button>
+            `).join('')}
+          </div>
+
+          ${scopeStudent ? `
+            <div class="b-box p-3 space-y-1.5">
+              <div class="flex justify-between font-mono text-xs font-bold">
+                <span>${esc(scopeStudent.name.toUpperCase())} — ${ui.syllabusLevel} MASTERY</span>
+                <span>${pct}%</span>
+              </div>
+              <div class="w-full h-4 border-2 border-ink bg-paper">
+                <div class="h-full bg-ink transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Topic Cards -->
+          <div class="space-y-3">
+            ${topics.length ? topics.map(t => {
+              const st = scopeStudent ? ((scopeStudent.syllabusStatus || {})[t.id] || 'NOT_STARTED') : null;
+              const isRec = rec && rec.id === t.id;
+              const stCls = st === 'MASTERED' ? 'bg-ink text-paper' : (st === 'IN_PROGRESS' ? 'pat-stripe' : 'bg-paper');
+              return `
+                <div class="b-box b-shadow p-4 space-y-2.5 ${st==='IN_PROGRESS' ? 'pat-stripe' : 'bg-paper'}">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="space-y-1 flex-1 min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-mono text-[10px] border border-ink px-1.5 py-0.5 bg-paper uppercase font-bold">${esc(t.category)}</span>
+                        ${isRec ? `<span class="font-mono text-[10px] bg-ink text-paper px-1.5 py-0.5 font-bold">RECOMMENDED NEXT</span>` : ''}
+                      </div>
+                      <div class="font-bold text-lg uppercase leading-snug">${esc(t.title)}</div>
+                      <div class="text-sm">${esc(t.objective)}</div>
+                    </div>
+                    ${scopeStudent ? `
+                      <button onclick="cycleSyllabusStatus('${scopeStudent.id}','${t.id}', false)" class="b-btn b-btn-sm shrink-0 ${st==='MASTERED' ? 'b-btn-inv' : ''}">
+                        ${st === 'MASTERED' ? '■ MASTERED' : (st === 'IN_PROGRESS' ? '◩ IN PROGRESS' : '□ NOT STARTED')}
+                      </button>
+                    ` : ''}
+                  </div>
+                  <div class="font-mono text-xs text-muted border-t border-rule pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span><strong>DRILL:</strong> ${esc(t.exercise)}</span>
+                    <button onclick="askAITeachTopic('${t.id}')" class="b-btn b-btn-sm !min-h-[32px] !py-1 self-start sm:self-auto">${ICONS.ai}<span>HOW TO TEACH</span></button>
+                  </div>
+                </div>
+              `;
+            }).join('') : `<div class="b-box p-6 text-center font-mono text-sm text-muted">No topics for this level yet. Click + ADD TOPIC to add one!</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function changeSyllabusScope(val) {
+      ui.syllabusStudentId = val;
+      if (val !== 'MASTER') {
+        const s = getStudentById(val);
+        if (s) {
+          ui.syllabusInstrument = s.instrument;
+          ui.syllabusLevel = gradeToLevelGroup(s.grade);
+        }
+      }
+      renderView();
+    }
+
+    function cycleSyllabusStatus(studentId, topicId, insideModal) {
+      const s = getStudentById(studentId);
+      if (!s) return;
+      s.syllabusStatus = s.syllabusStatus || {};
+      const cur = s.syllabusStatus[topicId] || 'NOT_STARTED';
+      const next = cur === 'NOT_STARTED' ? 'IN_PROGRESS' : (cur === 'IN_PROGRESS' ? 'MASTERED' : 'NOT_STARTED');
+      s.syllabusStatus[topicId] = next;
+      saveState();
+      if (insideModal) openStudentDetail(studentId);
+      else renderView();
+    }
+
+    function openAddTopicModal() {
+      openModal('ADD CUSTOM SYLLABUS TOPIC', `
+        <form onsubmit="saveNewTopic(event)" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <select name="instrument" class="b-select">
+              ${['ACOUSTIC','ELECTRIC','UKULELE'].map(i => `<option value="${i}" ${ui.syllabusInstrument===i?'selected':''}>${i}</option>`).join('')}
+            </select>
+            <select name="level" class="b-select">
+              ${LEVEL_GROUPS.map(g => `<option value="${g.id}" ${ui.syllabusLevel===g.id?'selected':''}>${g.label}</option>`).join('')}
+            </select>
+          </div>
+          <input name="category" class="b-input" placeholder="Category (e.g., Strumming & Rhythm)" required>
+          <input name="title" class="b-input" placeholder="Skill Title" required>
+          <textarea name="objective" rows="2" class="b-textarea" placeholder="Concise objective..."></textarea>
+          <input name="exercise" class="b-input" placeholder="Suggested drill / duration">
+          <button type="submit" class="b-btn b-btn-inv w-full">SAVE TOPIC</button>
+        </form>
+      `);
+    }
+    function saveNewTopic(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.syllabus.push({
+        id: uid('top'),
+        instrument: fd.get('instrument'),
+        level: fd.get('level'),
+        category: fd.get('category').trim(),
+        title: fd.get('title').trim(),
+        objective: fd.get('objective').trim(),
+        exercise: fd.get('exercise').trim(),
+        checkpoint: '',
+      });
+      saveState();
+      closeModal();
+      renderView();
+      showToast('TOPIC ADDED');
+    }
+
+    /*************************************************************************
+     * VIEW 5: AI COACH (Gemini API with Full Live App Context)
+     *************************************************************************/
+    function buildStudioContextSnapshot() {
+      const satISO = getNextSaturdayISO();
+      const pending = state.pendingReplacements.filter(r => r.status === 'PENDING').map(r => {
+        const s = getStudentById(r.studentId);
+        return `${s?.name || r.studentId} (missed ${r.missedDate}, waiting ${diffDays(r.missedDate, todayISO())} days, reason: ${r.reason})`;
+      });
+      const upcomingRpl = state.scheduledReplacements.filter(r => r.status === 'SCHEDULED').map(r => {
+        const s = getStudentById(r.studentId);
+        return `${s?.name || r.studentId} on ${r.date} at ${r.time} (${r.duration}m)`;
+      });
+      const studentsSummary = state.students.map(s => {
+        const logs = getStudentLogs(s.id).slice(0, 4).map(l => `${l.date}:${l.attendance}/${l.practice}(${l.song}@${l.bpm}bpm)`).join(', ');
+        const streak = getNoPracticeStreak(s.id);
+        const rec = getRecommendedTopic(s);
+        return `- ${s.name} | ${s.instrument} | ${s.grade} | ${s.track} | Sat ${s.satTime} (${s.duration}m) | Song: "${s.currentSong}" ${s.currentBpm}/${s.targetBpm} BPM | Next: ${s.whatsNext} | No-practice streak: ${streak} | Rec syllabus: ${rec ? rec.title : 'N/A'} | Notes: ${s.notes} | Recent logs: [${logs}]`;
+      }).join('\n');
+
+      return `TODAY: ${todayISO()}\nNEXT SATURDAY: ${satISO}\nTEACHER HOURS: Sat ${state.settings.satStart}–${state.settings.satEnd} (default ${state.settings.defaultDuration}m)\nPENDING REPLACEMENTS (${pending.length}): ${pending.join('; ') || 'None'}\nSCHEDULED WEEKDAY REPLACEMENTS: ${upcomingRpl.join('; ') || 'None'}\n\nSTUDENTS:\n${studentsSummary}`;
+    }
+
+    function renderAIView() {
+      return `
+        <div class="flex flex-col h-[calc(100vh-150px)] md:h-[calc(100vh-56px)] space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-ink pb-2 shrink-0">
+            <div>
+              <div class="font-mono text-xs text-muted uppercase">Live-Context Assistant</div>
+              <h1 class="text-2xl font-bold tracking-tight uppercase">AI Coach</h1>
+            </div>
+            <div class="flex items-center gap-2">
+              <select class="b-select font-mono text-xs !py-2 !w-auto" onchange="ui.aiStudentScope=this.value">
+                <option value="ALL" ${ui.aiStudentScope==='ALL'?'selected':''}>ALL STUDIO</option>
+                ${state.students.map(s => `<option value="${s.id}" ${ui.aiStudentScope===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}
+              </select>
+              <button onclick="clearAIChat()" class="b-btn b-btn-sm">CLEAR</button>
+            </div>
+          </div>
+
+          <!-- Quick Action Chips -->
+          <div class="flex gap-2 overflow-x-auto pb-1 shrink-0">
+            <button onclick="sendQuickAI('WEEKLY_SUMMARY')" class="b-btn b-btn-sm whitespace-nowrap">WEEKLY SUMMARY &amp; PLAN</button>
+            <button onclick="sendQuickAI('SATURDAY_PREP')" class="b-btn b-btn-sm whitespace-nowrap">SATURDAY PREP CHECKLIST</button>
+            <button onclick="sendQuickAI('PATTERN')" class="b-btn b-btn-sm whitespace-nowrap">SPOT PRACTICE PATTERNS</button>
+            <button onclick="sendQuickAI('EXERCISES')" class="b-btn b-btn-sm whitespace-nowrap">CREATIVE EXERCISES</button>
+            <button onclick="sendQuickAI('SONGS')" class="b-btn b-btn-sm whitespace-nowrap">SONG SUGGESTIONS</button>
+          </div>
+
+          <!-- Chat History -->
+          <div id="aiChatScroll" class="flex-1 overflow-y-auto space-y-3 pr-1">
+            ${state.aiChat.map(m => `
+              <div class="b-box p-3.5 ${m.role === 'user' ? 'bg-ink text-paper ml-6 sm:ml-16' : 'bg-paper mr-2 sm:mr-10 b-shadow-sm'}">
+                <div class="flex items-center justify-between mb-1.5 font-mono text-[10px] uppercase ${m.role==='user'?'text-rule':'text-muted'}">
+                  <span>${m.role === 'user' ? 'YOU' : 'FRETLOG AI COACH'}</span>
+                  ${m.role === 'assistant' ? `<button onclick='copyToClipboard(${JSON.stringify(m.text)}, "AI RESPONSE COPIED")' class="border border-ink px-1.5 py-0.5 bg-wash text-ink font-bold hover:bg-ink hover:text-paper">COPY</button>` : ''}
+                </div>
+                <div class="text-sm leading-relaxed space-y-1.5">${formatAIText(m.text)}</div>
+              </div>
+            `).join('')}
+            ${ui.aiLoading ? `
+              <div class="b-box p-4 mr-10 bg-wash font-mono text-xs font-bold flex items-center gap-2">
+                <span class="w-3 h-3 bg-ink blk-pulse inline-block"></span> THINKING WITH LIVE STUDIO CONTEXT...
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Input Row -->
+          <form onsubmit="submitAIChat(event)" class="flex gap-2 pt-1 shrink-0">
+            <input id="aiInput" class="b-input" placeholder="Ask about any student, lesson plan, script, or schedule..." autocomplete="off">
+            <button type="submit" class="b-btn b-btn-inv px-4 shrink-0" ${ui.aiLoading?'disabled':''}>${ICONS.send}</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function formatAIText(txt) {
+      return esc(txt)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/`(.+?)`/g, '<code class="font-mono text-xs bg-wash border border-ink px-1">$1</code>')
+        .replace(/\n/g, '<br>');
+    }
+
+    function scrollAIChatBottom() {
+      const el = document.getElementById('aiChatScroll');
+      if (el) el.scrollTop = el.scrollHeight;
+    }
+
+    function clearAIChat() {
+      state.aiChat = [];
+      saveState();
+      renderView();
+    }
+
+    function askAIAboutStudent(studentId, mode) {
+      ui.aiStudentScope = studentId;
+      switchTab('AI');
+      if (mode === 'PATTERN') sendQuickAI('PATTERN');
+    }
+
+    function askAITeachTopic(topicId) {
+      const t = state.syllabus.find(x => x.id === topicId);
+      if (!t) return;
+      if (ui.syllabusStudentId !== 'MASTER') ui.aiStudentScope = ui.syllabusStudentId;
+      switchTab('AI');
+      sendToGemini(`How should I teach the syllabus topic "${t.title}" (${t.instrument}, ${t.level})? Give me a clear 10-minute teaching step-by-step plan, 1 fun analogy or game, and 1 practice checkpoint.`);
+    }
+
+    function jumpAIWithPrompt(type) {
+      switchTab('AI');
+      sendQuickAI(type);
+    }
+
+    function sendQuickAI(type) {
+      const stu = ui.aiStudentScope !== 'ALL' ? getStudentById(ui.aiStudentScope) : null;
+      const who = stu ? `for ${stu.name} (${stu.instrument}, ${stu.grade})` : 'for my whole studio';
+      const prompts = {
+        WEEKLY_SUMMARY: `Give me a concise weekly summary & next-Saturday teaching plan ${who}. Highlight any stalled practice streaks, overdue replacements, and exact next goals.`,
+        SATURDAY_PREP: `Create a practical Saturday prep checklist ${who}: materials to print, capo/tuning reminders, backing tracks, and a per-student lesson roadmap.`,
+        PATTERN: `Analyze practice patterns ${who}. Spot anyone missing practice repeatedly, suggest likely reasons, write a gentle non-judgmental conversation script I can use with the student/parent, and suggest 5-minute micro-practice wins.`,
+        EXERCISES: `Suggest 3 creative, engaging 5-minute drills/games tailored to the current song and syllabus focus ${who}.`,
+        SONGS: `Recommend 4 level-appropriate songs ${who} based on their current grade and mastered skills, with key/capo tips.`,
+      };
+      sendToGemini(prompts[type] || prompts.WEEKLY_SUMMARY);
+    }
+
+    function submitAIChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('aiInput');
+      if (!input) return;
+      const q = input.value.trim();
+      if (!q || ui.aiLoading) return;
+      input.value = '';
+      sendToGemini(q);
+    }
+
+    async function sendToGemini(userText) {
+      state.aiChat.push({ id: uid('ai'), role: 'user', text: userText, ts: new Date().toISOString() });
+      ui.aiLoading = true;
+      saveState();
+      renderView();
+      scrollAIChatBottom();
+
+      const context = buildStudioContextSnapshot();
+      const scopeNote = ui.aiStudentScope !== 'ALL' ? `Focus primarily on student ID ${ui.aiStudentScope} (${getStudentById(ui.aiStudentScope)?.name || ''}).` : 'Answer regarding the full studio as needed.';
+      const systemPrompt = `You are FRETLOG AI Coach, a warm, sharp, practical assistant for a part-time Acoustic Guitar, Electric Guitar, and Ukulele teacher (regular schedule Saturdays, weekday replacements). Keep answers structured, concise, actionable, with bold headings and short bullet points. Never sound judgmental about missed practice.\n\n${scopeNote}\n\nLIVE STUDIO DATA:\n${context}`;
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+      const payload = {
+        contents: [{ parts: [{ text: userText }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+      };
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response received. Please try again.';
+        state.aiChat.push({ id: uid('ai'), role: 'assistant', text: reply, ts: new Date().toISOString() });
+      } catch (err) {
+        state.aiChat.push({
+          id: uid('ai'),
+          role: 'assistant',
+          text: `**Connection issue reaching Gemini API.**\n\nPlease check your internet connection or try again in a moment. Meanwhile, here is a quick live check:\n- Pending replacements: **${state.pendingReplacements.filter(r=>r.status==='PENDING').length}**\n- Practice alerts (2+ NOs): **${state.students.filter(s=>getNoPracticeStreak(s.id)>=2).map(s=>s.name).join(', ') || 'None'}**`,
+          ts: new Date().toISOString(),
+        });
+      } finally {
+        ui.aiLoading = false;
+        saveState();
+        renderView();
+        scrollAIChatBottom();
+      }
+    }
+
+    /*************************************************************************
+     * DATA & SETTINGS MODAL
+     *************************************************************************/
+    function openDataModal() {
+      openModal('DATA & STUDIO SETTINGS', `
+        <form onsubmit="saveSettings(event)" class="b-box p-3 space-y-2.5">
+          <div class="font-mono text-xs font-bold uppercase">Default Saturday Hours</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block font-mono text-[10px] text-muted">START</label>
+              <input type="time" name="satStart" class="b-input font-mono !py-1.5" value="${state.settings.satStart}">
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] text-muted">END</label>
+              <input type="time" name="satEnd" class="b-input font-mono !py-1.5" value="${state.settings.satEnd}">
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] text-muted">DEFAULT MIN</label>
+              <select name="defaultDuration" class="b-select font-mono !py-1.5">
+                ${[30,45,60].map(d => `<option value="${d}" ${Number(state.settings.defaultDuration)===d?'selected':''}>${d}m</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="b-btn b-btn-sm b-btn-inv w-full">SAVE SETTINGS</button>
+        </form>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="exportBackupJSON()" class="b-btn b-btn-sm">EXPORT JSON BACKUP</button>
+          <label class="b-btn b-btn-sm cursor-pointer">
+            IMPORT JSON BACKUP
+            <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+          </label>
+        </div>
+
+        <div class="border-t-2 border-ink pt-3 space-y-2">
+          <button onclick="resetDemoData()" class="b-btn b-btn-sm w-full">RESET DEMO DATA</button>
+          <button onclick="clearAllDataConfirm()" class="b-btn b-btn-sm b-btn-inv w-full">CLEAR ALL DATA</button>
+        </div>
+      `);
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.settings.satStart = fd.get('satStart');
+      state.settings.satEnd = fd.get('satEnd');
+      state.settings.defaultDuration = Number(fd.get('defaultDuration'));
+      saveState();
+      showToast('SETTINGS SAVED');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fretlog-backup-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('BACKUP EXPORTED');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.students || !parsed.syllabus) throw new Error('Invalid');
+          state = parsed;
+          saveState();
+          closeModal();
+          renderView();
+          showToast('BACKUP IMPORTED');
+        } catch {
+          showToast('INVALID JSON FILE');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDemoData() {
+      state = buildDemoState();
+      saveState();
+      closeModal();
+      renderView();
+      showToast('DEMO DATA RESTORED');
+    }
+
+    function clearAllDataConfirm() {
+      openModal('CLEAR ALL STUDIO DATA?', `
+        <div class="font-mono text-sm">This permanently clears all students, logs, replacements, and chat history from localStorage.</div>
+        <div class="flex gap-2">
+          <button onclick="executeClearAll()" class="b-btn b-btn-inv flex-1">CLEAR EVERYTHING</button>
+          <button onclick="openDataModal()" class="b-btn">CANCEL</button>
+        </div>
+      `);
+    }
+    function executeClearAll() {
+      state = {
+        settings: { teacherName: 'Studio Teacher', satStart: '09:30', satEnd: '17:30', defaultDuration: 30, demoDismissed: true },
+        students: [],
+        logs: [],
+        pendingReplacements: [],
+        scheduledReplacements: [],
+        syllabus: buildStarterSyllabus(),
+        aiChat: [],
+      };
+      saveState();
+      closeModal();
+      renderView();
+      showToast('ALL DATA CLEARED');
+    }
+
+    /*************************************************************************
+     * BOOT
+     *************************************************************************/
+    renderNav();
+    updateBadges();
+    renderView();
+  </script>
+</body>
+</html>
